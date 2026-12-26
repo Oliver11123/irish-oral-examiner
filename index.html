@@ -366,7 +366,6 @@ function recordAnswer(){const answer=document.getElementById("answer").value.tri
 function queueAdaptiveFollowup(){const answer=document.getElementById("answer").value.trim();if(!answer)return false;const follow=adaptQuestion(answer);if(askedQuestions.has(follow))return false;askedQuestions.add(follow);recordAnswer();examTopics[topicIndex][1].splice(questionIndex+1,0,follow);lastQuestion=follow;document.getElementById("adaptiveNote").textContent="Ceist leantach bunaithe ar do fhreagra.";return true;}
 function populateRevision(){const el=document.getElementById("revisionTopic");if(el)el.innerHTML=topics.map((t,i)=>'<option value="'+i+'">'+escapeHtml(t[0])+'</option>').join("")}
 function startRevision(){const n=Number(document.getElementById("revisionTopic").value);examTopics=[topics[n]];totalQuestions=examTopics[0][1].length;topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;savedAnswers={};askedQuestions=new Set();answerLog=[];askedQuestions=new Set();answerLog=[];running=false;examMode="revision";document.getElementById("reportCard").hidden=true;document.getElementById("status").textContent="Revision mode — take your time.";showQuestion();document.getElementById("progressText").textContent="Revision · "+examTopics[0][0];}
-function startExam(){
 function answerKey(){return topicIndex+":"+questionIndex;}
 function saveCurrentAnswer(){savedAnswers[answerKey()]=document.getElementById("answer").value;}
 
@@ -465,7 +464,7 @@ function nextQuestion(){
  if(!running && examMode!=="revision")return;
  saveCurrentAnswer();
  if(examMode==="revision"){recordAnswer();if(questionIndex<examTopics[0][1].length-1){questionIndex++;showQuestion();}else{questionIndex=0;showQuestion();}return;}
- if(queueAdaptiveFollowup()){saveCurrentAnswer();showQuestion();return;}
+ if(queueAdaptiveFollowup()){saveCurrentAnswer();questionIndex++;showQuestion();return;}
  recordAnswer();
  if(questionIndex<examTopics[topicIndex][1].length-1){
  questionIndex++;
