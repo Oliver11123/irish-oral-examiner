@@ -43,6 +43,7 @@ select{background:#fff;color:#111}
 .progress{height:8px;background:#405267;border-radius:8px;overflow:hidden}
 #bar{height:100%;width:0;background:#55d69a}
 textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
+.poem-image-wrap{margin-top:16px;text-align:center}.poem-image-wrap img{display:block;width:100%;max-height:520px;object-fit:contain;background:#fff;border-radius:12px}.poem-image-wrap p{margin-top:10px}
 </style>
 </head>
 <body>
@@ -111,10 +112,21 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 </section>
 <section id="poemSection" class="mode-section" hidden>
 <div class="card">
-<div class="small">LÉAMH NA FILÍOCHTA</div>
-<h2>Poem practice</h2>
-<p>Choose a poem to practise reading aloud. This section will be set up with your prescribed poems and H1 sample guidance.</p>
-<p class="small">The examiner will assess clear reading, pronunciation, pace and expression. Your poem list and reading passages still need to be added.</p>
+<div class="small">NA DÁIN / NA DÁNTA</div>
+<h2>Poem illustrations</h2>
+<p class="small">Choose one of the five prescribed poems to view a related illustration. These are thematic study images, not official poem artwork.</p>
+<label for="poemChoice">Choose a poem</label><br>
+<select id="poemChoice" onchange="showPoemIllustration()">
+<option value="0">Dínit an Bhróin</option>
+<option value="1">Deireadh na Feide</option>
+<option value="2">Iníon</option>
+<option value="3">Glaoch Abhaile</option>
+<option value="4">Úirchill an Chreagáin</option>
+</select>
+<div class="poem-image-wrap">
+<img id="poemIllustration" src="https://upload.wikimedia.org/wikipedia/commons/4/4d/A_mother_cries_in_grief_while_comforting_her_dying_daughter%2C_Wellcome_V0015179.jpg" alt="Illustration related to Dínit an Bhróin">
+<p id="poemImageCaption" class="small">Dínit an Bhróin — an historical illustration associated with grief and mourning.</p>
+</div>
 </div>
 </section>
 <section id="pictureSection" class="mode-section" hidden>
@@ -128,6 +140,20 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 </main>
 
 <script>
+
+const poemIllustrations=[
+ {title:"Dínit an Bhróin",src:"https://upload.wikimedia.org/wikipedia/commons/4/4d/A_mother_cries_in_grief_while_comforting_her_dying_daughter%2C_Wellcome_V0015179.jpg",alt:"Historical illustration about grief and mourning",caption:"A historical illustration associated with grief and mourning. Source: Wellcome Collection, CC BY 4.0."},
+ {title:"Deireadh na Feide",src:"https://www.screenkerry.ie/sites/default/files/styles/gallery_large/public/2019-10/IMG_2784.jpg?itok=pwsDitlW",alt:"Mountain valley in Ireland",caption:"An Irish mountain valley, used as a visual link to the poem’s remote mountain setting. Source: Screen Kerry."},
+ {title:"Iníon",src:"https://www.rawpixel.com/image/13988540/mother-telling-her-daughter-mournful-tale-stipple-engraving-shelley",alt:"Historical illustration of a mother speaking to her daughter",caption:"A historical illustration of a mother speaking with her daughter. Source: Wellcome Collection via rawpixel, public domain."},
+ {title:"Glaoch Abhaile",src:"https://isim.zrc-sazu.si/sites/default/files/5_aemi_vol_17-18_sept_2020_web_final_0.pdf",alt:"Historical illustration of Irish emigrants leaving home",caption:"Historical illustration of emigrants leaving home. Source: AEMI Journal."},
+ {title:"Úirchill an Chreagáin",src:"https://upload.wikimedia.org/wikipedia/commons/f/ff/Dungarvan_ireland_church.JPG",alt:"Old Irish church and graveyard",caption:"Old St Mary’s Churchyard, Dungarvan, Ireland. Source: Wikimedia Commons."}
+];
+function showPoemIllustration(){
+ const item=poemIllustrations[Number(document.getElementById("poemChoice").value)];
+ const img=document.getElementById("poemIllustration");
+ img.src=item.src;img.alt=item.alt;
+ document.getElementById("poemImageCaption").textContent=item.title+" — "+item.caption;
+}
 function showMode(mode){
  const modes={general:"generalSection",poem:"poemSection",picture:"pictureSection"};
  Object.entries(modes).forEach(([key,id])=>{
