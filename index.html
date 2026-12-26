@@ -59,12 +59,13 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <div class="small">EXAMINER</div>
 <h2 id="question">Cuir tús leis an scrúdú.</h2>
 <div class="controls">
-<button onclick="speakQuestion()">🔊 Hear question</button>
+<button onclick="speakQuestion()">🔊 Hear question</button><button class="secondary" onclick="startListening()">🎙️ Answer aloud</button>
 <button class="secondary" onclick="nextQuestion()">Next question</button>
 </div>
 </div>
 
 <div class="card">
+<p class="small">YOUR SPOKEN ANSWER</p><textarea id="answer" placeholder="Speak in Irish or type your answer here..."></textarea><p class="small" id="micStatus">Microphone is off.</p>
 <p class="small">PRACTICE NOTES — optional</p>
 <textarea id="notes" placeholder="Write notes here after answering..."></textarea>
 <div class="controls">
@@ -76,112 +77,33 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 </main>
 
 <script>
-const topics = [
-["An Fáiltiú",[
-"Cad is ainm duit?",
-"Cén aois thú?",
-"Cén dáta breithe atá agat?",
-"Cá bhfuil tú i do chónaí?",
-"An bhfuil tú i do chónaí sa chathair nó faoin tuath?",
-"Cén scrúduimhir atá agat?"
-]],
-["Mé Féin",[
-"Inis dom fút féin.",
-"Cén cineál duine thú?",
-"Cén chuma atá ort?",
-"Cén tréithe pearsanta atá agat?",
-"Cad iad na spriocanna atá agat don Ardteist?",
-"Cad a dhéanann tú nuair a bhíonn am saor agat?"
-]],
-["Caitheamh Aimsire",[
-"Cad iad na caitheamh aimsire atá agat?",
-"Cén spórt is fearr leat?",
-"Cén fáth a dtaitníonn an spórt sin leat?",
-"An bhfuil suim agat sa cheol?",
-"An seinneann tú aon uirlis cheoil?",
-"Cén fáth a bhfuil caitheamh aimsire tábhachtach?"
-]],
-["Scoil",[
-"Inis dom faoi do scoil.",
-"Cé mhéad dalta atá i do scoil?",
-"Cé na hábhair atá á ndéanamh agat?",
-"Cén t-ábhar is fearr leat agus cén fáth?",
-"Cad iad na rialacha atá i do scoil?",
-"Cad iad na difríochtaí idir do scoil anois agus do sheanscoil?"
-]],
-["Idirbhliain",[
-"An ndearna tú an Idirbhliain?",
-"Ar bhain tú taitneamh as an Idirbhliain?",
-"Cad iad na hábhair a rinne tú?",
-"An ndearna tú taithí oibre?",
-"Cad a d'fhoghlaim tú fút féin?",
-"An molfá an Idirbhliain do dhaltaí eile?"
-]],
-["Ceantar",[
-"Cén sórt ceantair ina bhfuil tú i do chónaí?",
-"Cad iad na háiseanna atá i do cheantar?",
-"Cad is maith leat faoi do cheantar?",
-"Cad iad na fadhbanna atá i do cheantar?",
-"An bhfuil iompar poiblí maith ann?",
-"Ar mhaith leat cónaí in áit eile amach anseo?"
-]],
-["Teaghlach",[
-"Inis dom faoi do theaghlach.",
-"Cé mhéad duine atá i do theaghlach?",
-"An réitíonn tú go maith le do theaghlach?",
-"Cad a dhéanann tú le chéile?",
-"Cé leis a bhfuil tú ar aon intinn?",
-"Cén ról atá ag do theaghlach i do shaol?"
-]],
-["An Deireadh Seachtaine Seo Caite",[
-"Cad a rinne tú an deireadh seachtaine seo caite?",
-"Cad a rinne tú ar maidin Dé Sathairn?",
-"Ar chaith tú am le do chairde?",
-"An ndearna tú aon staidéar?",
-"Cad a rinne tú tráthnóna Dé Domhnaigh?",
-"Ar bhain tú taitneamh as an deireadh seachtaine?"
-]],
-["An Deireadh Seachtaine Seo Chugainn",[
-"Cad atá beartaithe agat don deireadh seachtaine seo chugainn?",
-"An mbeidh tú ag déanamh staidéir?",
-"An mbuailfidh tú le do chairde?",
-"An bhfuil aon phleananna speisialta agat?",
-"Cad a dhéanfaidh tú chun do scíth a ligean?"
-]],
-["An Samhradh Seo Caite",[
-"Cad a rinne tú an samhradh seo caite?",
-"An ndeachaigh tú ar saoire?",
-"An ndeachaigh tú go dtí an Ghaeltacht?",
-"An raibh post samhraidh agat?",
-"Cad é an rud is fearr a rinne tú?"
-]],
-["An Samhradh Seo Chugainn",[
-"Cad atá beartaithe agat don samhradh seo chugainn?",
-"An bhfuil post samhraidh agat?",
-"An rachaidh tú ar saoire?",
-"An mbeidh tú ag obair sa Ghaeltacht?",
-"Cad atá tú ag súil go mór leis?"
-]],
-["An Ollscoil",[
-"Cad ba mhaith leat a dhéanamh tar éis na hArdteiste?",
-"Cén cúrsa ollscoile a bhfuil suim agat ann?",
-"Cén fáth a bhfuil suim agat sa chúrsa sin?",
-"Cá bhfuil tú ag iarraidh staidéar a dhéanamh?",
-"An bhfuil plean eile agat mura bhfaigheann tú áit?",
-"Cén post ba mhaith leat a bheith agat amach anseo?"
-]],
-["An Ghaeltacht",[
-"An raibh tú sa Ghaeltacht riamh?",
-"Cén Ghaeltacht ar thug tú cuairt uirthi?",
-"Cá fhad a chaith tú ann?",
-"Cad iad na ranganna agus na himeachtaí a rinne tú?",
-"Cad a d'fhoghlaim tú le linn an chúrsa?",
-"Cad iad na fadhbanna atá ag ceantair Ghaeltachta?"
-]]
-];
+const topics = buildQuestionBank();
+function buildQuestionBank(){
+ const welcome=["Cad is ainm duit?","Cén aois thú?","Cén dáta breithe atá agat?","Cá bhfuil tú i do chónaí?","Cén contae ina bhfuil tú i do chónaí?","An bhfuil tú i do chónaí i dteach nó in árasán?","Cén scoil ina bhfuil tú ag freastal?","Cén bhliain atá tú ar scoil?","Cad iad na hábhair atá á ndéanamh agat?","Cén caitheamh aimsire is fearr leat?","An bhfuil deartháireacha nó deirfiúracha agat?","An bhfuil peata agat?","Cén saghas duine thú?","Conas atá ag éirí leat inniu?","An féidir leat d’ainm iomlán a litriú?","Cá bhfuil do scoil suite?","Conas a théann tú ar scoil?","Cén t-ábhar is fearr leat?","Cad a dhéanann tú i do chuid ama saor?","Cad atá beartaithe agat don deireadh seachtaine?"];
+ const D=[
+ ["Mé Féin",["Inis dom fút féin.","Cén cineál duine thú?","Cad iad na tréithe pearsanta atá agat?","Cad iad na spriocanna atá agat?","Conas a chuirfeadh do chairde síos ort?","Cad iad na rudaí a chuireann áthas ort?","Cad iad na dúshláin atá romhat?","An duine cúthail nó sóisialta thú?","Cé a spreagann thú?","Cad ba mhaith leat a fheabhsú fút féin?"],"do phearsantacht|do chuid spéiseanna|do chuid buanna|do chuid laigí|do ghnáthlá|do spriocanna|do chairde|do chuid freagrachtaí|do shaol mar dhalta|do phleananna|do chaitheamh aimsire|na rudaí a spreagann thú|an brú a bhíonn ort|do chuid ama|na hathruithe atá tagtha ort|na rudaí a bhfuil tú bródúil astu|an rud is mian leat a fheabhsú|an tionchar atá ag cairde ort|an tionchar atá ag do theaghlach ort|do shaol amach anseo|na rudaí a dhéanann tú go maith|na rudaí a fhoghlaimíonn tú ó bhotúin|do dhearcadh ar an saol|do ghnáthamh|an chaoi a ndéanann tú cinntí|na rudaí a chuireann imní ort|na rudaí a thugann misneach duit|an duine is mó a spreagann thú|na hathruithe ba mhaith leat a dhéanamh|an rud a dhéanann thú uathúil"],
+ ["Caitheamh Aimsire",["Cad iad na caitheamh aimsire atá agat?","Cén spórt is fearr leat?","Cén fáth a dtaitníonn sé leat?","An bhfuil tú i do bhall de chlub?","An seinneann tú uirlis cheoil?","Cén saghas ceoil a thaitníonn leat?","An bhféachann tú ar an teilifís?","Cén clár teilifíse is fearr leat?","An bhfuil am agat do chaitheamh aimsire?","Cén fáth a bhfuil caitheamh aimsire tábhachtach?"],"spórt foirne|ceol agus uirlisí|cluichí|cluichí ríomhaire|cláir teilifíse|léitheoireacht|clubanna|aclaíocht|am le cairde|caitheamh aimsire nua|comórtais|ceolchoirmeacha|podchraoltaí|na meáin shóisialta|an costas a bhaineann le caitheamh aimsire|caitheamh aimsire laistigh|gníomhaíochtaí faoin aer|am le do theaghlach|caitheamh aimsire agus staidéar|do chuid éachtaí|do laoch spóirt|do spéiseanna mar pháiste|caitheamh aimsire amach anseo|obair dheonach|imeachtaí áitiúla|obair foirne|scíth agus caitheamh aimsire|scil nua|club áitiúil|na buntáistí a bhaineann le caitheamh aimsire"],
+ ["Scoil",["Inis dom faoi do scoil.","Cá bhfuil do scoil suite?","Conas a théann tú ar scoil?","Cad iad na háiseanna atá ann?","Cad iad na hábhair atá á ndéanamh agat?","Cén t-ábhar is fearr leat?","Cén saghas múinteoirí atá agat?","Cad iad na rialacha scoile?","Cad iad na difríochtaí idir do scoil agus do sheanscoil?","Cad a d’athrófá faoi do scoil?"],"na háiseanna scoile|do sheomra ranga|na múinteoirí|na hábhair Ardteiste|an t-ábhar is deacra|obair bhaile|na rialacha|éide scoile|clubanna agus foirne|an leabharlann|an halla staidéir|iompar chun na scoile|an lá scoile|brú na scrúduithe|an córas oideachais|an caidreamh idir daltaí agus múinteoirí|do sheanscoil|do chairde ar scoil|áiseanna spóirt|áiseanna ceoil|an saol sa séú bliain|obair bhaile agus foghlaim|an tábhacht a bhaineann le hoideachas|do phlean staidéir|scrúduithe|teicneolaíocht sa seomra ranga|an lá scoile idéalach|do spriocanna don Ardteist|ábhair roghnacha|tacaíocht do dhaltaí"],
+ ["Idirbhliain",["An ndearna tú an Idirbhliain?","An raibh sí roghnach i do scoil?","Cén fáth ar roghnaigh tú í?","Cad iad na hábhair a rinne tú?","Cad iad na modúil a rinne tú?","An ndearna tú taithí oibre?","Cá ndearna tú taithí oibre?","An ndeachaigh tú ar thurais?","Cad é buaicphointe na bliana?","An molfá í do dhaltaí eile?"],"forbairt phearsanta|ábhair roghnacha|modúil|taithí oibre|an áit oibre|dualgais ag an obair|scileanna nua|turais scoile|turas thar lear|imeachtaí scoile|díospóireachtaí|obair dheonach|cairde nua|sos ó scrúduithe|dúshláin|an t-athrú a tháinig ort|ullmhúchán don Ardteist|rudaí a thaitin leat|rudaí nár thaitin leat|an bhliain idéalach|taithí oibre agus an todhchaí|scileanna cumarsáide|obair foirne|neamhspleáchas|turais chultúrtha|cúrsaí nua|tacaíocht ó mhúinteoirí|athruithe ar an gclár|buntáistí na hIdirbhliana|an fáth ar chóir í a dhéanamh"],
+ ["Ceantar",["Cén sórt ceantair ina bhfuil tú i do chónaí?","An baile nó an tuath atá i gceist?","Déan cur síos ar do theach.","Cad iad na háiseanna atá i do cheantar?","Cad is maith leat faoi?","Cad iad na fadhbanna atá ann?","An bhfuil iompar poiblí maith ann?","An bhfuil áiseanna ann do dhaoine óga?","Cad a dhéanfá chun é a fheabhsú?","Ar mhaith leat cónaí in áit eile?"],"do theach|na sráideanna|na siopaí|áiseanna spóirt|páirceanna|scoileanna áitiúla|an leabharlann|iompar poiblí|seirbhísí sláinte|áiseanna do dhéagóirí|an timpeallacht|bruscar agus glantacht|sábháilteacht|trácht|tithíocht|praghas tithe|na comharsana|imeachtaí pobail|áiseanna do dhaoine scothaosta|an ceantar san am atá thart|athruithe le blianta beaga anuas|cónaí faoin tuath|cónaí sa chathair|fadhbanna iompair|áiseanna atá ar iarraidh|do pháirc áitiúil|pleananna don cheantar|an chomhairle áitiúil|an áit is fearr leat|feabhas ar an gceantar"],
+ ["Teaghlach",["Inis dom faoi do theaghlach.","Cé mhéad duine atá ann?","An bhfuil deartháireacha nó deirfiúracha agat?","Cé leis a réitíonn tú is fearr?","Cad a dhéanann sibh le chéile?","Cad iad na tréithe atá ag do thuismitheoirí?","An bhfuil peata agaibh?","An gcabhraíonn tú le hobair an tí?","An teaghlach mór nó beag atá agat?","Cén ról atá ag do theaghlach i do shaol?"],"do mháthair agus d’athair|do dheartháireacha|do dheirfiúracha|na daoine is sine|na daoine is óige|tréithe do theaghlaigh|caidreamh idir siblíní|gníomhaíochtaí le chéile|laethanta saoire|obair an tí|do chuid freagrachtaí|peataí|poist do thuismitheoirí|tionchar do theaghlaigh|nósanna teaghlaigh|easaontais sa teaghlach|réiteach fadhbanna|an duine is gaire duit|na cuimhní is fearr|an teaghlach sínte|na seantuismitheoirí|an tacaíocht a fhaigheann tú|difríochtaí idir glúnta|am a chaitheann sibh le chéile|tábhacht an teaghlaigh|athruithe i do theaghlach|do theaghlach amach anseo|an duine a spreagann thú|buntáistí teaghlach mór|buntáistí teaghlach beag"],
+ ["An Deireadh Seachtaine Seo Caite",["Cad a rinne tú an deireadh seachtaine seo caite?","Cén t-am a dhúisigh tú Dé Sathairn?","Cad a d’ith tú don bhricfeasta?","Cá ndeachaigh tú chun staidéar a dhéanamh?","Cé mhéad uair a rinne tú staidéar?","Ar bhuail tú le do chairde?","Cad a rinne tú tráthnóna Dé Sathairn?","An raibh cluiche spóirt agat?","Cad a rinne tú Dé Domhnaigh?","Ar bhain tú taitneamh as?"],"maidin Dé Sathairn|do bhricfeasta|an staidéar|an leabharlann|an sos a ghlac tú|do chairde|an béile a bhí agat|an tsiúlóid|an ceol|an clár teilifíse|an cluiche spóirt|an turas|an aimsir|tráthnóna Dé Sathairn|an Domhnach|an dinnéar teaghlaigh|an áit ar thug tú cuairt uirthi|an rud ba dheise|an rud ba dheacra|am staidéir|am le cairde|an chaoi ar lig tú do scíth|an rud a d’athrófá|plean gan choinne|an bia|obair a bhí le déanamh agat|an comórtas|an chaoi ar mhothaigh tú|an rud a d’fhoghlaim tú|ullmhúchán don tseachtain"],
+ ["An Deireadh Seachtaine Seo Chugainn",["Cad atá beartaithe agat don deireadh seachtaine seo chugainn?","An mbeidh tú ag déanamh staidéir?","Cá ndéanfaidh tú staidéar?","An mbuailfidh tú le do chairde?","An bhfuil pleananna speisialta agat?","An mbeidh cluiche spóirt agat?","Cad a dhéanfaidh tú chun do scíth a ligean?","An rachaidh tú amach le do theaghlach?","An mbeidh tú ag féachaint ar an teilifís?","Cad é an rud is mó a bhfuil tú ag tnúth leis?"],"maidin Dé Sathairn|plean staidéir|do chairde|do theaghlach|cluiche spóirt|siúlóid|ceol|clár teilifíse|béile|an áit a rachaidh tú|an aimsir|am scíthe|obair bhaile|tionscadal le críochnú|ullmhúchán don scrúdú|an Domhnach|pleananna roimh ré|rud nua le triail|plean a d’fhéadfadh athrú|an rud a bhfuil tú ag tnúth leis|rud nach bhfuil tú ag iarraidh a dhéanamh|do chuid ama|iompar|an duine a bheidh leat|an costas|plean cúltaca|drochaimsir|sos ón staidéar|tráthnóna Dé Domhnaigh|an tseachtain dár gcionn"],
+ ["An Samhradh Seo Caite",["Cad a rinne tú an samhradh seo caite?","Ar ghlac tú sos tar éis na scrúduithe?","An ndeachaigh tú ar saoire?","Cá ndeachaigh tú?","Cé leis a chuaigh tú?","An raibh post samhraidh agat?","Cad iad na dualgais a bhí ort?","Ar imir tú spórt?","An ndeachaigh tú go dtí an Ghaeltacht?","Cad é an rud is fearr a rinne tú?"],"sos tar éis na scrúduithe|an tsaoire|an áit ar fhan tú|na rudaí a chonaic tú|na béilí|an post samhraidh|dualgais ag an obair|scileanna nua|airgead a thuill tú|spórt|cluichí|ceol|an Ghaeltacht|ranganna Gaeilge|imeachtaí tráthnóna|cairde nua|laethanta saoire teaghlaigh|an aimsir|an rud ba dheise|an rud ba mheasa|am scíthe|am oibre|áiteanna ar thug tú cuairt orthu|cuimhní is fearr|rud a chuir iontas ort|do chuid airgid|ullmhúchán don scoil|an difríocht ón scoilbhliain|rud a d’fhoghlaim tú|an samhradh ar fad"],
+ ["An Samhradh Seo Chugainn",["Cad atá beartaithe agat don samhradh seo chugainn?","An nglacfaidh tú sos tar éis na scrúduithe?","An rachaidh tú ar saoire?","Cá rachaidh tú?","Cé leis a rachaidh tú?","An mbeidh post samhraidh agat?","Cad iad na dualgais a bheidh ort?","An mbeidh tú ag imirt spóirt?","An rachaidh tú go dtí an Ghaeltacht?","Cad é an rud is mó a bhfuil tú ag tnúth leis?"],"sos tar éis na scrúduithe|an tsaoire|an áit a bhfanfaidh tú|na daoine a bheidh leat|post samhraidh|dualgais ag an obair|airgead a thuillfidh tú|spórt|cluichí|an Ghaeltacht|ról mar chinnire|ranganna agus imeachtaí|cairde|am scíthe|ceol|rud nua a fhoghlaimeoidh tú|pleananna taistil|buiséad|áiteanna ar mhaith leat cuairt a thabhairt orthu|obair a bheidh le déanamh agat|ullmhúcháin|rud a d’fhéadfadh dul amú|plean cúltaca|cothromaíocht idir obair agus scíth|an rud is mó a bhfuil tú ag tnúth leis|difríocht ón samhradh seo caite|spriocanna|úsáid do chuid ama|pleananna le cairde|an saol tar éis na hArdteiste"],
+ ["An Ollscoil",["Cad ba mhaith leat a dhéanamh tar éis na hArdteiste?","Cén cúrsa ollscoile a bhfuil suim agat ann?","Cén fáth a bhfuil suim agat ann?","Cén ollscoil ar mhaith leat freastal uirthi?","An raibh tú ag lá oscailte?","Cad iad na riachtanais iontrála?","An bhfuil scrúdú breise ag teastáil?","Cén ghairm bheatha atá uait?","An bhfuil plean eile agat?","An bhfuil tú ag tnúth le saol na hollscoile?"],"an cúrsa atá roghnaithe agat|an ollscoil is fearr leat|pointí iontrála|riachtanais bhreise|lá oscailte|an campas|cóiríocht do mhic léinn|saol sóisialta|costas an chúrsa|taithí oibre|an ghairm bheatha|na hábhair is fearr leat|tionchar do theaghlaigh|obair nó staidéar|plean eile|buntáistí céime|dúshláin an chúrsa|scrúdú iontrála|ullmhúchán don Ardteist|cothromaíocht idir staidéar agus saol sóisialta|taisteal chuig an ollscoil|maireachtáil as baile|scileanna don phost|an chúis ar roghnaigh tú é|duine a spreag thú|ionchais atá agat|saol tar éis na hollscoile|staidéar thar lear|taithí oibre|pleananna cúig bliana"],
+ ["An Ghaeltacht",["An raibh tú sa Ghaeltacht riamh?","Cén Ghaeltacht ar thug tú cuairt uirthi?","Cá fhad a chaith tú ann?","Cén áit a raibh tú ag fanacht?","Cad iad na ranganna a bhí agat?","Cad iad na himeachtaí a rinne tú?","An ndeachaigh tú ar thurais?","Ar chuir tú feabhas ar do chuid Gaeilge?","Cad iad na fadhbanna atá ag ceantair Ghaeltachta?","Ar mhaith leat dul ar ais?"],"cúrsa Gaeilge|ranganna ar maidin|Gaeilge labhartha|scríbhneoireacht|léamhthuiscint|múinteoirí|teach lóistín|bean tí nó fear tí|béilí|imeachtaí tráthnóna|damhsa Gaelach|céilithe|turais deireadh seachtaine|na hoileáin Árainn|spóirt uisce|cairde nua|feabhas ar do chuid Gaeilge|buntáistí an tumoideachais|deacrachtaí a bhí agat|saol sa Ghaeltacht|áiseanna sa cheantar|easpa seirbhísí|iompar poiblí|costas an chúrsa|tábhacht na Gaeilge beo|brú ar phobail Ghaeltachta|laghdú ar líon na gcainteoirí|Gaeilge a chur chun cinn|post mar chinnire|filleadh ar an nGaeltacht"]
+ ];
+ const patterns=[x=>"Cén fáth a bhfuil "+x+" tábhachtach?",x=>"An bhféadfá sampla pearsanta a thabhairt maidir le "+x+"?",x=>"Cad iad na buntáistí agus na míbhuntáistí a bhaineann le "+x+"?"];
+ const out=[["An Fáiltiú",welcome]];
+ for(const [name,base,facetText] of D){const extra=facetText.split("|").map((x,i)=>patterns[i%3](x));out.push([name,base.concat(extra)]);}
+ return out;
+}
 
 let topicIndex=0, questionIndex=0;
 let elapsed=0, topicElapsed=0, running=false;
+const totalQuestions=topics.reduce((n,t)=>n+t[1].length,0);
+let recognition=null;
 let interval=null;
 
 function format(s){
@@ -203,10 +125,12 @@ function showQuestion(){
  topics[topicIndex][1][questionIndex];
  document.getElementById("progressText").textContent=
  "Topic "+(topicIndex+1)+" of "+topics.length+
- " · Question "+(questionIndex+1)+" of "+topics[topicIndex][1].length;
+ " · Question "+(questionIndex+1)+" of "+topics[topicIndex][1].length+" · Total "+(questionNumber()+1)+" of "+totalQuestions;
  document.getElementById("bar").style.width=
- ((topicIndex/topics.length)*100)+"%";
+ (questionNumber()/totalQuestions*100)+"%";
 }
+
+function questionNumber(){return topics.slice(0,topicIndex).reduce((n,t)=>n+t[1].length,0)+questionIndex;}
 
 function startExam(){
  if(running)return;
@@ -222,7 +146,7 @@ function startExam(){
  finish();
  return;
  }
- if(topicElapsed>=90)nextTopic();
+ if(topicElapsed>=90)document.getElementById("status").textContent="Tá 90 soicind caite ar an topaic seo. Bog ar aghaidh nuair atá tú réidh.";
  },1000);
 }
 
@@ -230,6 +154,8 @@ function nextQuestion(){
  if(!running)return;
  if(questionIndex<topics[topicIndex][1].length-1){
  questionIndex++;
+ topicElapsed=0;
+ document.getElementById("answer").value="";
  showQuestion();
  }else{
  nextTopic();
@@ -259,12 +185,25 @@ function speakQuestion(){
  speechSynthesis.speak(speech);
 }
 
+function startListening(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){document.getElementById("micStatus").textContent="Speech recognition is not supported here. Type your answer instead.";return;}
+ if(recognition){try{recognition.stop();}catch(e){}}
+ recognition=new SR(); recognition.lang="ga-IE"; recognition.continuous=false; recognition.interimResults=true;
+ document.getElementById("micStatus").textContent="Listening… Speak in Irish.";
+ recognition.onresult=(e)=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+" ";document.getElementById("answer").value=t.trim();};
+ recognition.onerror=(e)=>document.getElementById("micStatus").textContent="Microphone error: "+e.error+". Type your answer instead.";
+ recognition.onend=()=>document.getElementById("micStatus").textContent="Listening stopped. Check the transcript for mistakes.";
+ try{recognition.start();}catch(e){document.getElementById("micStatus").textContent="Could not start microphone. Check browser permission."}
+}
+
 function finish(){
  running=false;
  clearInterval(interval);
  document.getElementById("question").textContent="Tá an scrúdú críochnaithe. Maith thú!";
  document.getElementById("status").textContent="Exam finished. Your notes are available above.";
  document.getElementById("bar").style.width="100%";
+ document.getElementById("progressText").textContent="Completed "+(questionNumber()+1)+" of "+totalQuestions+" questions.";
 }
 
 function restart(){
@@ -272,6 +211,8 @@ function restart(){
  clearInterval(interval);
  topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;
  document.getElementById("notes").value="";
+ document.getElementById("answer").value="";
+ document.getElementById("micStatus").textContent="Microphone is off.";
  document.getElementById("status").textContent="Ready to begin.";
  document.getElementById("question").textContent="Cuir tús leis an scrúdú.";
  update();
