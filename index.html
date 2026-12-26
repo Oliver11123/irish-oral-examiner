@@ -23,6 +23,10 @@ button.secondary{background:#405267}
 button:disabled{opacity:.4}
 .controls{display:flex;flex-wrap:wrap;justify-content:center}
 select{background:#fff;color:#111}
+.duration-control{width:100%;padding:10px 6px;text-align:left}
+.duration-control label{display:block;font-size:14px;margin:6px 0 12px}
+.duration-control input{width:100%;accent-color:#55d69a}
+.duration-scale{display:flex;justify-content:space-between;color:#b8c6d3;font-size:12px}
 .topic-picker{margin-top:12px;border:1px solid #405267;border-radius:10px;padding:12px;background:#172536}
 .topic-picker summary{cursor:pointer;font-weight:bold}
 .topic-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
@@ -56,10 +60,11 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <p class="small">Choose only “Scoil” to practise questions about school only.</p>
 </details>
 <div class="controls">
-<select id="mode">
-<option value="timed">10-minute exam</option>
-<option value="unlimited">Unlimited time</option>
-</select>
+<div class="duration-control">
+<label for="duration">EXAM DURATION: <strong id="durationLabel">10 minutes</strong></label>
+<input id="duration" type="range" min="0" max="60" step="1" value="10" oninput="updateDurationLabel()">
+<div class="duration-scale"><span>0 min · Unlimited</span><span>60 min · 1 hour</span></div>
+</div>
 <button onclick="startExam()">Start exam</button>
 </div>
 </div>
@@ -158,10 +163,16 @@ function format(s){
  String(s%60).padStart(2,"0");
 }
 
+function updateDurationLabel(){
+ const minutes=Number(document.getElementById("duration").value);
+ document.getElementById("durationLabel").textContent=minutes===0?"Unlimited":minutes+" minute"+(minutes===1?"":"s");
+ update();
+}
+
 function update(){
- const mode=document.getElementById("mode").value;
+ const minutes=Number(document.getElementById("duration").value);
  document.getElementById("timer").textContent=
- mode==="timed"?format(Math.max(0,600-elapsed)):format(elapsed);
+ minutes>0?format(Math.max(0,minutes*60-elapsed)):format(elapsed);
  document.getElementById("topicTimer").textContent=
  format(Math.max(0,90-topicElapsed));
 }
@@ -195,7 +206,8 @@ function startExam(){
  elapsed++;
  topicElapsed++;
  update();
- if(document.getElementById("mode").value==="timed"&&elapsed>=600){
+ const durationMinutes=Number(document.getElementById("duration").value);
+ if(durationMinutes>0&&elapsed>=durationMinutes*60){
  finish();
  return;
  }
