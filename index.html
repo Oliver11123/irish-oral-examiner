@@ -11,6 +11,10 @@
 body{margin:0;background:#101b27;color:#f5f7fa;font-family:Arial,sans-serif}
 header{padding:18px;text-align:center;background:#173d35}
 header h1{margin:0;font-size:23px}
+.mode-nav{display:flex;gap:6px;max-width:650px;margin:14px auto 0;padding:0 10px}
+.mode-nav button{flex:1;margin:0;padding:11px 6px;font-size:13px;background:#405267}
+.mode-nav button.active{background:#55a879;color:#071b13;font-weight:bold}
+.mode-section[hidden]{display:none}
 main{max-width:650px;margin:auto;padding:16px}
 .card{background:#1d2b3a;border-radius:16px;padding:20px;margin:14px 0}
 .small{color:#b8c6d3;font-size:14px}
@@ -45,8 +49,14 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <header>
 <h1>Scrúdú Béil Gaeilge</h1>
 <p>Leaving Certificate Oral Examiner</p>
+<nav class="mode-nav" aria-label="Oral examination sections">
+<button type="button" class="active" id="nav-general" onclick="showMode('general')">General Conversation</button>
+<button type="button" id="nav-poem" onclick="showMode('poem')">Poem</button>
+<button type="button" id="nav-picture" onclick="showMode('picture')">Sraith Pictiúr</button>
+</nav>
 </header>
 <main>
+<section id="generalSection" class="mode-section">
 <div class="card">
 <div class="small">EXAMINATION TIMER</div>
 <div id="timer">10:00</div>
@@ -98,9 +108,33 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 </div>
 <p id="status" class="small">Ready to begin.</p>
 </div>
+</section>
+<section id="poemSection" class="mode-section" hidden>
+<div class="card">
+<div class="small">LÉAMH NA FILÍOCHTA</div>
+<h2>Poem practice</h2>
+<p>Choose a poem to practise reading aloud. This section will be set up with your prescribed poems and H1 sample guidance.</p>
+<p class="small">The examiner will assess clear reading, pronunciation, pace and expression. Your poem list and reading passages still need to be added.</p>
+</div>
+</section>
+<section id="pictureSection" class="mode-section" hidden>
+<div class="card">
+<div class="small">AN TSRAITH PICTIÚR</div>
+<h2>Picture sequence practice</h2>
+<p>Practise describing the pictures in Irish, keeping your chosen tense consistent and telling the story in a clear sequence.</p>
+<p class="small">The picture sets, preparation timer and follow-up questions still need to be added.</p>
+</div>
+</section>
 </main>
 
 <script>
+function showMode(mode){
+ const modes={general:"generalSection",poem:"poemSection",picture:"pictureSection"};
+ Object.entries(modes).forEach(([key,id])=>{
+  document.getElementById(id).hidden=key!==mode;
+  document.getElementById("nav-"+key).classList.toggle("active",key===mode);
+ });
+}
 const topics = buildQuestionBank();
 function buildQuestionBank(){
  const welcome=["Cad is ainm duit?","Cén aois thú?","Cén scrúduimhir atá agat?","Cá bhfuil tú i do chónaí?","Cén dáta breithe atá agat?"];
