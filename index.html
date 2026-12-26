@@ -2,94 +2,281 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Irish Oral Examiner</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f2f4f7;
-      margin: 0;
-      padding: 20px;
-      text-align: center;
-    }
-    main {
-      max-width: 500px;
-      margin: 40px auto;
-      background: white;
-      padding: 25px;
-      border-radius: 16px;
-    }
-    button {
-      padding: 13px 20px;
-      margin: 8px;
-      border: 0;
-      border-radius: 8px;
-      background: #176b48;
-      color: white;
-      font-size: 16px;
-    }
-    #timer { font-size: 24px; }
-    #question { font-size: 22px; min-height: 65px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scrúdú Béil Gaeilge</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101b27;color:#f5f7fa;font-family:Arial,sans-serif}
+header{padding:18px;text-align:center;background:#173d35}
+header h1{margin:0;font-size:23px}
+main{max-width:650px;margin:auto;padding:16px}
+.card{background:#1d2b3a;border-radius:16px;padding:20px;margin:14px 0}
+.small{color:#b8c6d3;font-size:14px}
+#timer{font-size:30px;font-weight:bold;text-align:center}
+#topic{color:#77d6a5;font-size:18px}
+#question{font-size:25px;line-height:1.5;min-height:110px}
+button,select{border:0;border-radius:9px;padding:13px;margin:5px;font-size:15px}
+button{background:#25845d;color:white}
+button.secondary{background:#405267}
+button:disabled{opacity:.4}
+.controls{display:flex;flex-wrap:wrap;justify-content:center}
+select{background:#fff;color:#111}
+.progress{height:8px;background:#405267;border-radius:8px;overflow:hidden}
+#bar{height:100%;width:0;background:#55d69a}
+textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
+</style>
 </head>
 <body>
-  <main>
-    <h1>Scrúdú Béil Gaeilge</h1>
-    <p>Leaving Certificate Irish Oral Examiner</p>
+<header>
+<h1>Scrúdú Béil Gaeilge</h1>
+<p>Leaving Certificate Oral Examiner</p>
+</header>
+<main>
+<div class="card">
+<div class="small">EXAMINATION TIMER</div>
+<div id="timer">10:00</div>
+<div class="controls">
+<select id="mode">
+<option value="timed">10-minute exam</option>
+<option value="unlimited">Unlimited time</option>
+</select>
+<button onclick="startExam()">Start exam</button>
+</div>
+</div>
 
-    <h2 id="timer">00:00</h2>
-    <p id="topic">An Fáiltiú</p>
-    <h2 id="question">Cuir tús leis an scrúdú.</h2>
+<div class="card">
+<div class="small">CURRENT TOPIC</div>
+<h2 id="topic">An Fáiltiú</h2>
+<div class="progress"><div id="bar"></div></div>
+<p class="small" id="progressText">Topic 1 of 13</p>
+<div class="small">TOPIC TIMER</div>
+<div id="topicTimer">01:30</div>
+</div>
 
-    <button onclick="startExam()">Start exam</button>
-    <button onclick="nextQuestion()">Next question</button>
-    <p id="status">Ready</p>
-  </main>
+<div class="card">
+<div class="small">EXAMINER</div>
+<h2 id="question">Cuir tús leis an scrúdú.</h2>
+<div class="controls">
+<button onclick="speakQuestion()">🔊 Hear question</button>
+<button class="secondary" onclick="nextQuestion()">Next question</button>
+</div>
+</div>
 
-  <script>
-    const questions = [
-      "Cad is ainm duit?",
-      "Cén aois thú?",
-      "Cén dáta breithe atá agat?",
-      "Cá bhfuil tú i do chónaí?",
-      "An bhfuil tú i do chónaí sa chathair nó faoin tuath?"
-    ];
+<div class="card">
+<p class="small">PRACTICE NOTES — optional</p>
+<textarea id="notes" placeholder="Write notes here after answering..."></textarea>
+<div class="controls">
+<button onclick="nextTopic()">Next topic →</button>
+<button class="secondary" onclick="restart()">Restart exam</button>
+</div>
+<p id="status" class="small">Ready to begin.</p>
+</div>
+</main>
 
-    let current = -1;
-    let seconds = 0;
-    let running = false;
+<script>
+const topics = [
+["An Fáiltiú",[
+"Cad is ainm duit?",
+"Cén aois thú?",
+"Cén dáta breithe atá agat?",
+"Cá bhfuil tú i do chónaí?",
+"An bhfuil tú i do chónaí sa chathair nó faoin tuath?",
+"Cén scrúduimhir atá agat?"
+]],
+["Mé Féin",[
+"Inis dom fút féin.",
+"Cén cineál duine thú?",
+"Cén chuma atá ort?",
+"Cén tréithe pearsanta atá agat?",
+"Cad iad na spriocanna atá agat don Ardteist?",
+"Cad a dhéanann tú nuair a bhíonn am saor agat?"
+]],
+["Caitheamh Aimsire",[
+"Cad iad na caitheamh aimsire atá agat?",
+"Cén spórt is fearr leat?",
+"Cén fáth a dtaitníonn an spórt sin leat?",
+"An bhfuil suim agat sa cheol?",
+"An seinneann tú aon uirlis cheoil?",
+"Cén fáth a bhfuil caitheamh aimsire tábhachtach?"
+]],
+["Scoil",[
+"Inis dom faoi do scoil.",
+"Cé mhéad dalta atá i do scoil?",
+"Cé na hábhair atá á ndéanamh agat?",
+"Cén t-ábhar is fearr leat agus cén fáth?",
+"Cad iad na rialacha atá i do scoil?",
+"Cad iad na difríochtaí idir do scoil anois agus do sheanscoil?"
+]],
+["Idirbhliain",[
+"An ndearna tú an Idirbhliain?",
+"Ar bhain tú taitneamh as an Idirbhliain?",
+"Cad iad na hábhair a rinne tú?",
+"An ndearna tú taithí oibre?",
+"Cad a d'fhoghlaim tú fút féin?",
+"An molfá an Idirbhliain do dhaltaí eile?"
+]],
+["Ceantar",[
+"Cén sórt ceantair ina bhfuil tú i do chónaí?",
+"Cad iad na háiseanna atá i do cheantar?",
+"Cad is maith leat faoi do cheantar?",
+"Cad iad na fadhbanna atá i do cheantar?",
+"An bhfuil iompar poiblí maith ann?",
+"Ar mhaith leat cónaí in áit eile amach anseo?"
+]],
+["Teaghlach",[
+"Inis dom faoi do theaghlach.",
+"Cé mhéad duine atá i do theaghlach?",
+"An réitíonn tú go maith le do theaghlach?",
+"Cad a dhéanann tú le chéile?",
+"Cé leis a bhfuil tú ar aon intinn?",
+"Cén ról atá ag do theaghlach i do shaol?"
+]],
+["An Deireadh Seachtaine Seo Caite",[
+"Cad a rinne tú an deireadh seachtaine seo caite?",
+"Cad a rinne tú ar maidin Dé Sathairn?",
+"Ar chaith tú am le do chairde?",
+"An ndearna tú aon staidéar?",
+"Cad a rinne tú tráthnóna Dé Domhnaigh?",
+"Ar bhain tú taitneamh as an deireadh seachtaine?"
+]],
+["An Deireadh Seachtaine Seo Chugainn",[
+"Cad atá beartaithe agat don deireadh seachtaine seo chugainn?",
+"An mbeidh tú ag déanamh staidéir?",
+"An mbuailfidh tú le do chairde?",
+"An bhfuil aon phleananna speisialta agat?",
+"Cad a dhéanfaidh tú chun do scíth a ligean?"
+]],
+["An Samhradh Seo Caite",[
+"Cad a rinne tú an samhradh seo caite?",
+"An ndeachaigh tú ar saoire?",
+"An ndeachaigh tú go dtí an Ghaeltacht?",
+"An raibh post samhraidh agat?",
+"Cad é an rud is fearr a rinne tú?"
+]],
+["An Samhradh Seo Chugainn",[
+"Cad atá beartaithe agat don samhradh seo chugainn?",
+"An bhfuil post samhraidh agat?",
+"An rachaidh tú ar saoire?",
+"An mbeidh tú ag obair sa Ghaeltacht?",
+"Cad atá tú ag súil go mór leis?"
+]],
+["An Ollscoil",[
+"Cad ba mhaith leat a dhéanamh tar éis na hArdteiste?",
+"Cén cúrsa ollscoile a bhfuil suim agat ann?",
+"Cén fáth a bhfuil suim agat sa chúrsa sin?",
+"Cá bhfuil tú ag iarraidh staidéar a dhéanamh?",
+"An bhfuil plean eile agat mura bhfaigheann tú áit?",
+"Cén post ba mhaith leat a bheith agat amach anseo?"
+]],
+["An Ghaeltacht",[
+"An raibh tú sa Ghaeltacht riamh?",
+"Cén Ghaeltacht ar thug tú cuairt uirthi?",
+"Cá fhad a chaith tú ann?",
+"Cad iad na ranganna agus na himeachtaí a rinne tú?",
+"Cad a d'fhoghlaim tú le linn an chúrsa?",
+"Cad iad na fadhbanna atá ag ceantair Ghaeltachta?"
+]]
+];
 
-    function startExam() {
-      if (running) return;
-      running = true;
-      document.getElementById("status").textContent =
-        "Tá an scrúdú tosaithe!";
-      setInterval(() => {
-        if (!running) return;
-        seconds++;
-        const mins = String(Math.floor(seconds / 60)).padStart(2, "0");
-        const secs = String(seconds % 60).padStart(2, "0");
-        document.getElementById("timer").textContent =
-          mins + ":" + secs;
-      }, 1000);
-      nextQuestion();
-    }
+let topicIndex=0, questionIndex=0;
+let elapsed=0, topicElapsed=0, running=false;
+let interval=null;
 
-    function nextQuestion() {
-      if (!running) return;
-      current++;
-      if (current >= questions.length) {
-        running = false;
-        document.getElementById("question").textContent =
-          "Maith thú! Tá an chéad chuid críochnaithe.";
-        document.getElementById("status").textContent =
-          "Finished";
-        return;
-      }
-      document.getElementById("question").textContent =
-        questions[current];
-    }
-  </script>
+function format(s){
+ return String(Math.floor(s/60)).padStart(2,"0")+":"+
+ String(s%60).padStart(2,"0");
+}
+
+function update(){
+ const mode=document.getElementById("mode").value;
+ document.getElementById("timer").textContent=
+ mode==="timed"?format(Math.max(0,600-elapsed)):format(elapsed);
+ document.getElementById("topicTimer").textContent=
+ format(Math.max(0,90-topicElapsed));
+}
+
+function showQuestion(){
+ document.getElementById("topic").textContent=topics[topicIndex][0];
+ document.getElementById("question").textContent=
+ topics[topicIndex][1][questionIndex];
+ document.getElementById("progressText").textContent=
+ "Topic "+(topicIndex+1)+" of "+topics.length+
+ " · Question "+(questionIndex+1)+" of "+topics[topicIndex][1].length;
+ document.getElementById("bar").style.width=
+ ((topicIndex/topics.length)*100)+"%";
+}
+
+function startExam(){
+ if(running)return;
+ running=true;
+ document.getElementById("status").textContent="Tá an scrúdú tosaithe.";
+ showQuestion();
+ interval=setInterval(()=>{
+ if(!running)return;
+ elapsed++;
+ topicElapsed++;
+ update();
+ if(document.getElementById("mode").value==="timed"&&elapsed>=600){
+ finish();
+ return;
+ }
+ if(topicElapsed>=90)nextTopic();
+ },1000);
+}
+
+function nextQuestion(){
+ if(!running)return;
+ if(questionIndex<topics[topicIndex][1].length-1){
+ questionIndex++;
+ showQuestion();
+ }else{
+ nextTopic();
+ }
+}
+
+function nextTopic(){
+ if(!running)return;
+ if(topicIndex<topics.length-1){
+ topicIndex++;
+ questionIndex=0;
+ topicElapsed=0;
+ showQuestion();
+ }else finish();
+}
+
+function speakQuestion(){
+ const text=document.getElementById("question").textContent;
+ if(!("speechSynthesis" in window)){
+ document.getElementById("status").textContent="Speech is not supported in this browser.";
+ return;
+ }
+ speechSynthesis.cancel();
+ const speech=new SpeechSynthesisUtterance(text);
+ speech.lang="ga-IE";
+ speech.rate=0.88;
+ speechSynthesis.speak(speech);
+}
+
+function finish(){
+ running=false;
+ clearInterval(interval);
+ document.getElementById("question").textContent="Tá an scrúdú críochnaithe. Maith thú!";
+ document.getElementById("status").textContent="Exam finished. Your notes are available above.";
+ document.getElementById("bar").style.width="100%";
+}
+
+function restart(){
+ running=false;
+ clearInterval(interval);
+ topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;
+ document.getElementById("notes").value="";
+ document.getElementById("status").textContent="Ready to begin.";
+ document.getElementById("question").textContent="Cuir tús leis an scrúdú.";
+ update();
+ showQuestion();
+}
+update();
+</script>
 </body>
 </html>
