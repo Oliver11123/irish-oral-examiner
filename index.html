@@ -44,7 +44,7 @@ select{background:#fff;color:#111}
 #bar{height:100%;width:0;background:#55d69a}
 textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 .poem-image-wrap{margin-top:16px;text-align:center}.poem-image-wrap img{display:block;width:100%;max-height:520px;object-fit:contain;background:#fff;border-radius:12px}.poem-image-wrap p{margin-top:10px}
-.poem-text{white-space:pre-wrap;line-height:1.85;font-size:17px;background:#f7f5ef;color:#202020;padding:18px;border-radius:10px;overflow-wrap:anywhere}.poem-text{font-family:Georgia,serif}#poemTitle{margin-bottom:3px}</style>
+.poem-text{white-space:pre-wrap;line-height:1.85;font-size:17px;background:#f7f5ef;color:#202020;padding:18px;border-radius:10px;overflow-wrap:anywhere}.poem-text{font-family:Georgia,serif}#poemTitle{margin-bottom:3px}.examiner-avatar{display:flex;align-items:center;gap:14px;margin:12px 0}.avatar-face{width:64px;height:64px;border-radius:50%;background:linear-gradient(145deg,#79d8ad,#286b56);display:grid;place-items:center;font-size:34px;border:3px solid #b5f0d1;flex-shrink:0}.avatar-speaking{animation:avatarPulse 1s infinite alternate}@keyframes avatarPulse{to{box-shadow:0 0 0 8px #55a87933}}.feedback-item{padding:10px;margin:8px 0;background:#172536;border-radius:9px}.feedback-good{border-left:4px solid #55a879}.feedback-work{border-left:4px solid #d6a64c}.report-score{font-size:30px;font-weight:bold;color:#77d6a5}.mini-tag{display:inline-block;padding:3px 7px;border-radius:6px;background:#405267;margin:3px;font-size:12px}.mode-section select{max-width:100%}#adaptiveNote{color:#b8d9c8;font-size:13px;min-height:18px}</style>
 </head>
 <body>
 <header>
@@ -92,7 +92,8 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 
 <div class="card">
 <div class="small">EXAMINER</div>
-<h2 id="question">Cuir tús leis an scrúdú.</h2>
+<div class="examiner-avatar"><div id="examinerAvatar" class="avatar-face" aria-hidden="true">🧑‍🏫</div><div><strong>Do scrúdaitheoir Gaeilge</strong><p class="small" style="margin:4px 0">Éist go cúramach leis an gceist.</p></div></div>
+<h2 id="question">Cuir tús leis an scrúdú.</h2><p id="adaptiveNote"></p>
 <div class="controls">
 <button onclick="speakQuestion()">🔊 Hear question</button><button id="micButton" class="secondary" onclick="toggleListening()">🎙️ Turn microphone on</button>
 <button class="secondary" id="backQuestionButton" onclick="backQuestion()" disabled>← Back</button><button class="secondary" onclick="nextQuestion()">Next question →</button>
@@ -105,6 +106,19 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <button onclick="nextTopic()">Next topic →</button>
 </div>
 <p id="status" class="small" hidden>Ready to begin.</p>
+</div>
+<div class="card" id="reportCard" hidden>
+<div class="small">TORADH AN SCRÚDAITHE</div><h2>Examiner's feedback</h2>
+<div id="reportSummary"></div><div id="reportDetails"></div>
+<div class="controls"><button type="button" class="secondary" onclick="downloadReport()">Download feedback</button><button type="button" onclick="startRevision()">Practise weak areas</button></div>
+</div>
+<div class="card">
+<div class="small">REVISION MODE</div><h2>Practise a topic</h2>
+<p class="small">Choose a topic to practise without starting a timed exam.</p>
+<select id="revisionTopic"></select><button type="button" onclick="startRevision()">Start revision</button>
+</div>
+<div class="card">
+<div class="small">PROGRESS</div><h2>Previous attempts</h2><div id="historyList" class="small">No completed attempts yet.</div>
 </div>
 </section>
 <section id="poemSection" class="mode-section" hidden>
@@ -338,6 +352,21 @@ let totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
 let recognition=null;
 let interval=null;
 let savedAnswers={};
+let askedQuestions=new Set(), answerLog=[], currentPromptType="base", lastQuestion="";
+let examStartedAt=0, examMode="exam", currentRevisionTopic=0;
+const historyKey="gaeilgeOralExamHistoryV1";
+const vocabHints=[["an-mhaith","iontach"],["maith","sármhaith"],["dona","míshásúil"],["suimiúil","spéisiúil"],["tábhachtach","ríthábhachtach"],["go leor","neart"]];
+function loadHistory(){try{return JSON.parse(localStorage.getItem(historyKey)||"[]")}catch(e){return []}}
+function saveHistory(item){const h=loadHistory();h.unshift(item);localStorage.setItem(historyKey,JSON.stringify(h.slice(0,10)));renderHistory()}
+function renderHistory(){const h=loadHistory(),el=document.getElementById("historyList");if(!el)return;el.innerHTML=h.length?h.map(x=>'<div class="feedback-item">'+escapeHtml(x.date)+' · '+escapeHtml(x.score)+' / 120 · '+escapeHtml(x.topics.join(", "))+'</div>').join(""):"No completed attempts yet."}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function analyseAnswer(text){const words=(text.match(/[\p{L}’'-]+/gu)||[]), lower=text.toLowerCase();const connectors=["mar gheall ar","toisc go","cé go","dar liom","i mo thuairim","ar an gcéad dul síos","ina theannta sin","mar shampla","ar deireadh"];const used=connectors.filter(x=>lower.includes(x));const sentences=(text.match(/[.!?]/g)||[]).length;return {words:words.length,connectors:used,sentences,hasExample:/mar shampla|mar shampla féin|cuimhin liom/i.test(lower),hasReason:/mar gheall ar|toisc go|mar tá|mar bhí/i.test(lower)}}
+function adaptQuestion(answer){const a=analyseAnswer(answer);const pool=[];if(a.words<8)pool.push("An bhféadfá tuilleadh eolais a thabhairt dom?");if(!a.hasReason)pool.push("Cén fáth a gceapann tú é sin?");if(!a.hasExample)pool.push("An bhféadfá sampla pearsanta a thabhairt dom?");if(!a.connectors.length)pool.push("An féidir leat do thuairim a mhíniú agus cúis a thabhairt dom?");pool.push("Cad iad na buntáistí agus na míbhuntáistí a bhaineann leis sin?","An bhfuil aon rud eile ba mhaith leat a rá faoin ábhar seo?");return pool.find(q=>!askedQuestions.has(q)&&q!==lastQuestion)||"An bhfuil aon rud eile ba mhaith leat a rá faoin ábhar seo?";}
+function recordAnswer(){const answer=document.getElementById("answer").value.trim();if(answer){answerLog.push({topic:examTopics[topicIndex][0],question:examTopics[topicIndex][1][questionIndex],answer});}}
+function queueAdaptiveFollowup(){const answer=document.getElementById("answer").value.trim();if(!answer)return false;const follow=adaptQuestion(answer);if(askedQuestions.has(follow))return false;askedQuestions.add(follow);recordAnswer();examTopics[topicIndex][1].splice(questionIndex+1,0,follow);lastQuestion=follow;document.getElementById("adaptiveNote").textContent="Ceist leantach bunaithe ar do fhreagra.";return true;}
+function populateRevision(){const el=document.getElementById("revisionTopic");if(el)el.innerHTML=topics.map((t,i)=>'<option value="'+i+'">'+escapeHtml(t[0])+'</option>').join("")}
+function startRevision(){const n=Number(document.getElementById("revisionTopic").value);examTopics=[topics[n]];totalQuestions=examTopics[0][1].length;topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;savedAnswers={};askedQuestions=new Set();answerLog=[];askedQuestions=new Set();answerLog=[];running=false;examMode="revision";document.getElementById("reportCard").hidden=true;document.getElementById("status").textContent="Revision mode — take your time.";showQuestion();document.getElementById("progressText").textContent="Revision · "+examTopics[0][0];}
+function startExam(){
 function answerKey(){return topicIndex+":"+questionIndex;}
 function saveCurrentAnswer(){savedAnswers[answerKey()]=document.getElementById("answer").value;}
 
@@ -390,6 +419,8 @@ function update(){
 
 function showQuestion(){
  if(window.WebReader)window.WebReader.stop();
+ document.getElementById("adaptiveNote").textContent="";
+ document.getElementById("examinerAvatar").classList.remove("avatar-speaking");
  document.getElementById("topic").textContent=examTopics[topicIndex][0];
  document.getElementById("question").textContent=
  examTopics[topicIndex][1][questionIndex];
@@ -407,6 +438,7 @@ function questionNumber(){return examTopics.slice(0,topicIndex).reduce((n,t)=>n+
 
 function startExam(){
  if(running)return;
+ examMode="exam";examStartedAt=Date.now();askedQuestions=new Set();answerLog=[];document.getElementById("reportCard").hidden=true;
  const chosen=selectedTopicIndexes();
  if(chosen.length===0){document.getElementById("status").textContent="Please select at least one topic.";return;}
  examTopics=chosen.map(i=>topics[i]);
@@ -430,8 +462,11 @@ function startExam(){
 }
 
 function nextQuestion(){
- if(!running)return;
+ if(!running && examMode!=="revision")return;
  saveCurrentAnswer();
+ if(examMode==="revision"){recordAnswer();if(questionIndex<examTopics[0][1].length-1){questionIndex++;showQuestion();}else{questionIndex=0;showQuestion();}return;}
+ if(queueAdaptiveFollowup()){saveCurrentAnswer();showQuestion();return;}
+ recordAnswer();
  if(questionIndex<examTopics[topicIndex][1].length-1){
  questionIndex++;
  topicElapsed=0;
@@ -452,8 +487,10 @@ function backQuestion(){
 }
 
 function nextTopic(){
- if(!running)return;
+ if(!running && examMode!=="revision")return;
  saveCurrentAnswer();
+ if(examMode==="revision"){recordAnswer();questionIndex=0;showQuestion();return;}
+ recordAnswer();
  if(topicIndex<examTopics.length-1){
  topicIndex++;
  questionIndex=0;
@@ -463,6 +500,8 @@ function nextTopic(){
 }
 
 function speakQuestion(){
+ const av=document.getElementById("examinerAvatar");av.classList.add("avatar-speaking");
+ if(window.speechSynthesis && window.SpeechSynthesisUtterance){const utter=new SpeechSynthesisUtterance(document.getElementById("question").textContent);utter.lang="ga-IE";const voices=speechSynthesis.getVoices();const ga=voices.find(v=>v.lang.toLowerCase().startsWith("ga"));if(ga)utter.voice=ga;utter.onend=()=>av.classList.remove("avatar-speaking");utter.onerror=()=>av.classList.remove("avatar-speaking");speechSynthesis.cancel();speechSynthesis.speak(utter);return;}
  if(window.WebReader){
   window.WebReader.stop();
   window.WebReader.play();
@@ -541,13 +580,32 @@ function startRecognitionSession(SR){
 }
 
 function finish(){
- running=false;
- clearInterval(interval);
+ saveCurrentAnswer();recordAnswer();running=false;clearInterval(interval);
  document.getElementById("question").textContent="Tá an scrúdú críochnaithe. Maith thú!";
- document.getElementById("status").textContent="Exam finished. Your notes are available above.";
+ document.getElementById("status").textContent="Exam finished. Your feedback is below.";
  document.getElementById("bar").style.width="100%";
- document.getElementById("progressText").textContent="Completed "+(questionNumber()+1)+" of "+totalQuestions+" questions.";
+ document.getElementById("progressText").textContent="Completed "+totalQuestions+" questions.";
+ if(examMode==="exam")createReport();
 }
+function createReport(){
+ const all=answerLog, totalWords=all.reduce((n,x)=>n+analyseAnswer(x.answer).words,0), long=all.filter(x=>analyseAnswer(x.answer).words>=18).length, reasons=all.filter(x=>analyseAnswer(x.answer).hasReason).length, examples=all.filter(x=>analyseAnswer(x.answer).hasExample).length, links=all.filter(x=>analyseAnswer(x.answer).connectors.length).length;
+ const coverage=new Set(all.map(x=>x.topic)).size, topicNames=[...new Set(all.map(x=>x.topic))];
+ const vocab=all.reduce((n,x)=>n+analyseAnswer(x.answer).connectors.length,0);
+ const communication=Math.min(45,Math.round((Math.min(1,totalWords/260)*15)+(Math.min(1,long/Math.max(1,all.length*.55))*12)+(Math.min(1,reasons/Math.max(1,all.length*.5))*9)+(Math.min(1,examples/Math.max(1,all.length*.35))*5)+(Math.min(1,coverage/Math.max(1,examTopics.length))*4));
+ const repertoire=Math.min(75,Math.round(Math.min(1,vocab/Math.max(1,all.length*.8))*25+Math.min(1,totalWords/450)*20+Math.min(1,all.filter(x=>analyseAnswer(x.answer).words>=25).length/Math.max(1,all.length*.35))*15+Math.min(1,coverage/Math.max(1,examTopics.length))*15));
+ const score=communication+repertoire;
+ const weak=topicNames.map(name=>({name,words:all.filter(x=>x.topic===name).reduce((n,x)=>n+analyseAnswer(x.answer).words,0)})).sort((a,b)=>a.words-b.words);
+ const feedback='<div class="report-score">'+score+' / 120</div><p>Estimated practice score only — not an official SEC mark. Transcript-based assessment cannot reliably grade pronunciation, accent, or vocal fluency.</p><div class="feedback-item">Cumas cumarsáide (communication): <strong>'+communication+' / 45</strong></div><div class="feedback-item">Stór Gaeilge (language range): <strong>'+repertoire+' / 75</strong></div><div class="feedback-item">Answers recorded: '+all.length+' · Total words: '+totalWords+' · Topics covered: '+coverage+'</div>';
+ const suggestions=[];if(totalWords<250)suggestions.push("Develop answers with more detail and complete sentences.");if(reasons<all.length*.5)suggestions.push("Give reasons using phrases such as “mar gheall ar” and “toisc go”.");if(examples<all.length*.35)suggestions.push("Include personal examples to make answers more convincing.");if(links<all.length*.5)suggestions.push("Use linking phrases such as “ina theannta sin”, “dar liom” and “mar shampla”.");if(weak.length)suggestions.push("Give extra practice to: "+weak.slice(0,3).map(x=>x.name).join(", ")+".");
+ const vocabExamples=[...new Set(all.flatMap(x=>vocabHints.filter(h=>x.answer.toLowerCase().includes(h[0])).map(h=>h[0]+" → "+h[1])))];
+ document.getElementById("reportSummary").innerHTML=feedback;
+ document.getElementById("reportDetails").innerHTML='<h3>What went well</h3><div class="feedback-item feedback-good">You completed '+coverage+' topic(s) and gave '+all.length+' recorded answer(s).</div><h3>Next steps</h3>'+suggestions.map(x=>'<div class="feedback-item feedback-work">'+escapeHtml(x)+'</div>').join("")+(vocabExamples.length?'<h3>Vocabulary alternatives</h3><div class="feedback-item">'+vocabExamples.map(escapeHtml).join(" · ")+'</div>':"")+'<p class="small">Grammar is not fully auto-corrected. Review the transcript with a teacher for accurate grammar and pronunciation feedback.</p>';
+ document.getElementById("reportCard").hidden=false;
+ saveHistory({date:new Date().toLocaleString(),score,topics:topicNames});
+ window.lastReportText="Estimated score: "+score+"/120. Cumas: "+communication+"/45. Stór Gaeilge: "+repertoire+"/75. Topics: "+topicNames.join(", ")+". Suggestions: "+suggestions.join(" ");
+}
+function downloadReport(){const blob=new Blob([window.lastReportText||"No report available."],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="irish-oral-feedback.txt";a.click();URL.revokeObjectURL(url);}
+
 
 function restart(){
  running=false;
@@ -565,6 +623,7 @@ function restart(){
  showQuestion();
 }
 renderTopicChoices();
+populateRevision();renderHistory();
 update();
 </script>
 <script>
