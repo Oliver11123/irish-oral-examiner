@@ -23,6 +23,14 @@ button.secondary{background:#405267}
 button:disabled{opacity:.4}
 .controls{display:flex;flex-wrap:wrap;justify-content:center}
 select{background:#fff;color:#111}
+.topic-picker{margin-top:12px;border:1px solid #405267;border-radius:10px;padding:12px;background:#172536}
+.topic-picker summary{cursor:pointer;font-weight:bold}
+.topic-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.topic-option{display:flex;align-items:center;gap:8px;font-size:14px}
+.topic-option input{width:18px;height:18px;accent-color:#55d69a}
+.topic-actions{display:flex;flex-wrap:wrap;gap:6px}
+.topic-actions button{font-size:13px;padding:9px}
+@media(max-width:420px){.topic-list{grid-template-columns:1fr}}
 .progress{height:8px;background:#405267;border-radius:8px;overflow:hidden}
 #bar{height:100%;width:0;background:#55d69a}
 textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
@@ -37,6 +45,16 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <div class="card">
 <div class="small">EXAMINATION TIMER</div>
 <div id="timer">10:00</div>
+<details class="topic-picker">
+<summary>Choose examination topics <span id="selectedCount" class="small"></span></summary>
+<p class="small">Tick the topics you want the examiner to ask about. Untick any topics you want to skip.</p>
+<div class="topic-actions">
+<button type="button" class="secondary" onclick="selectAllTopics()">Select all</button>
+<button type="button" class="secondary" onclick="deselectAllTopics()">Deselect all</button>
+</div>
+<div id="topicChoices" class="topic-list"></div>
+<p class="small">Choose only “Scoil” to practise questions about school only.</p>
+</details>
 <div class="controls">
 <select id="mode">
 <option value="timed">10-minute exam</option>
@@ -102,9 +120,38 @@ function buildQuestionBank(){
 
 let topicIndex=0, questionIndex=0;
 let elapsed=0, topicElapsed=0, running=false;
-const totalQuestions=topics.reduce((n,t)=>n+t[1].length,0);
+let examTopics=topics.slice();
+let totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
 let recognition=null;
 let interval=null;
+
+function renderTopicChoices(){
+ const host=document.getElementById("topicChoices");
+ host.innerHTML="";
+ topics.forEach((topic,index)=>{
+  const label=document.createElement("label");
+  label.className="topic-option";
+  const box=document.createElement("input");
+  box.type="checkbox";box.value=String(index);box.checked=true;
+  box.addEventListener("change",updateSelectedCount);
+  const name=document.createElement("span");name.textContent=topic[0];
+  label.append(box,name);host.append(label);
+ });
+ updateSelectedCount();
+}
+function selectedTopicIndexes(){
+ return Array.from(document.querySelectorAll("#topicChoices input:checked")).map(x=>Number(x.value));
+}
+function updateSelectedCount(){
+ const n=selectedTopicIndexes().length;
+ document.getElementById("selectedCount").textContent="("+n+" of "+examTopics.length+" selected)";
+}
+function selectAllTopics(){
+ document.querySelectorAll("#topicChoices input").forEach(x=>x.checked=true);updateSelectedCount();
+}
+function deselectAllTopics(){
+ document.querySelectorAll("#topicChoices input").forEach(x=>x.checked=false);updateSelectedCount();
+}
 
 function format(s){
  return String(Math.floor(s/60)).padStart(2,"0")+":"+
@@ -120,20 +167,28 @@ function update(){
 }
 
 function showQuestion(){
- document.getElementById("topic").textContent=topics[topicIndex][0];
+ document.getElementById("topic").textContent=examTopics[topicIndex][0];
  document.getElementById("question").textContent=
- topics[topicIndex][1][questionIndex];
+ examTopics[topicIndex][1][questionIndex];
  document.getElementById("progressText").textContent=
  "Topic "+(topicIndex+1)+" of "+topics.length+
- " · Question "+(questionIndex+1)+" of "+topics[topicIndex][1].length+" · Total "+(questionNumber()+1)+" of "+totalQuestions;
+ " · Question "+(questionIndex+1)+" of "+examTopics[topicIndex][1].length+" · Total "+(questionNumber()+1)+" of "+totalQuestions;
  document.getElementById("bar").style.width=
  (questionNumber()/totalQuestions*100)+"%";
 }
 
-function questionNumber(){return topics.slice(0,topicIndex).reduce((n,t)=>n+t[1].length,0)+questionIndex;}
+function questionNumber(){return examTopics.slice(0,topicIndex).reduce((n,t)=>n+t[1].length,0)+questionIndex;}
 
 function startExam(){
  if(running)return;
+ const chosen=selectedTopicIndexes();
+ if(chosen.length===0){document.getElementById("status").textContent="Please select at least one topic.";return;}
+ examTopics=chosen.map(i=>topics[i]);
+ totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
+ topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;
+ const chosen=selectedTopicIndexes();
+ examTopics=chosen.length?chosen.map(i=>topics[i]):topics.slice();
+ totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
  running=true;
  document.getElementById("status").textContent="Tá an scrúdú tosaithe.";
  showQuestion();
@@ -164,7 +219,7 @@ function nextQuestion(){
 
 function nextTopic(){
  if(!running)return;
- if(topicIndex<topics.length-1){
+ if(topicIndex<examTopics.length-1){
  topicIndex++;
  questionIndex=0;
  topicElapsed=0;
@@ -218,6 +273,7 @@ function restart(){
  update();
  showQuestion();
 }
+renderTopicChoices();
 update();
 </script>
 </body>
