@@ -171,7 +171,7 @@ function showQuestion(){
  document.getElementById("question").textContent=
  examTopics[topicIndex][1][questionIndex];
  document.getElementById("progressText").textContent=
- "Topic "+(topicIndex+1)+" of "+topics.length+
+ "Topic "+(topicIndex+1)+" of "+examTopics.length+
  " · Question "+(questionIndex+1)+" of "+examTopics[topicIndex][1].length+" · Total "+(questionNumber()+1)+" of "+totalQuestions;
  document.getElementById("bar").style.width=
  (questionNumber()/totalQuestions*100)+"%";
@@ -204,7 +204,7 @@ function startExam(){
 
 function nextQuestion(){
  if(!running)return;
- if(questionIndex<topics[topicIndex][1].length-1){
+ if(questionIndex<examTopics[topicIndex][1].length-1){
  questionIndex++;
  topicElapsed=0;
  document.getElementById("answer").value="";
