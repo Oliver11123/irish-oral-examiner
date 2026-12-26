@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Irish Oral Examiner</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f4f7;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    main {
+      max-width: 500px;
+      margin: 40px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 16px;
+    }
+    button {
+      padding: 13px 20px;
+      margin: 8px;
+      border: 0;
+      border-radius: 8px;
+      background: #176b48;
+      color: white;
+      font-size: 16px;
+    }
+    #timer { font-size: 24px; }
+    #question { font-size: 22px; min-height: 65px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Scrúdú Béil Gaeilge</h1>
+    <p>Leaving Certificate Irish Oral Examiner</p>
+
+    <h2 id="timer">00:00</h2>
+    <p id="topic">An Fáiltiú</p>
+    <h2 id="question">Cuir tús leis an scrúdú.</h2>
+
+    <button onclick="startExam()">Start exam</button>
+    <button onclick="nextQuestion()">Next question</button>
+    <p id="status">Ready</p>
+  </main>
+
+  <script>
+    const questions = [
+      "Cad is ainm duit?",
+      "Cén aois thú?",
+      "Cén dáta breithe atá agat?",
+      "Cá bhfuil tú i do chónaí?",
+      "An bhfuil tú i do chónaí sa chathair nó faoin tuath?"
+    ];
+
+    let current = -1;
+    let seconds = 0;
+    let running = false;
+
+    function startExam() {
+      if (running) return;
+      running = true;
+      document.getElementById("status").textContent =
+        "Tá an scrúdú tosaithe!";
+      setInterval(() => {
+        if (!running) return;
+        seconds++;
+        const mins = String(Math.floor(seconds / 60)).padStart(2, "0");
+        const secs = String(seconds % 60).padStart(2, "0");
+        document.getElementById("timer").textContent =
+          mins + ":" + secs;
+      }, 1000);
+      nextQuestion();
+    }
+
+    function nextQuestion() {
+      if (!running) return;
+      current++;
+      if (current >= questions.length) {
+        running = false;
+        document.getElementById("question").textContent =
+          "Maith thú! Tá an chéad chuid críochnaithe.";
+        document.getElementById("status").textContent =
+          "Finished";
+        return;
+      }
+      document.getElementById("question").textContent =
+        questions[current];
+    }
+  </script>
+</body>
+</html>
