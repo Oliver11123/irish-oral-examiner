@@ -44,7 +44,7 @@ select{background:#fff;color:#111}
 #bar{height:100%;width:0;background:#55d69a}
 textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 .poem-image-wrap{margin-top:16px;text-align:center}.poem-image-wrap img{display:block;width:100%;max-height:520px;object-fit:contain;background:#fff;border-radius:12px}.poem-image-wrap p{margin-top:10px}
-</style>
+.poem-text{white-space:pre-wrap;line-height:1.85;font-size:17px;background:#f7f5ef;color:#202020;padding:18px;border-radius:10px;overflow-wrap:anywhere}.poem-text{font-family:Georgia,serif}#poemTitle{margin-bottom:3px}</style>
 </head>
 <body>
 <header>
@@ -112,31 +112,50 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 </section>
 <section id="poemSection" class="mode-section" hidden>
 <div class="card">
-<div class="small">NA DÁIN / NA DÁNTA</div>
-<h2>Poem illustrations</h2>
-<p class="small">Choose one of the five prescribed poems to view a related illustration. These are thematic study images, not official poem artwork.</p>
+<div class="small">LÉAMH NA FILÍOCHTA</div><h2>Poem practice</h2>
+<p class="small">Choose one of the five prescribed poems. The text below is transcribed from the material you supplied.</p>
 <label for="poemChoice">Choose a poem</label><br>
-<select id="poemChoice" onchange="showPoemIllustration()">
-<option value="0">Dínit an Bhróin</option>
-<option value="1">Deireadh na Feide</option>
-<option value="2">Iníon</option>
-<option value="3">Glaoch Abhaile</option>
-<option value="4">Úirchill an Chreagáin</option>
+<select id="poemChoice" onchange="showPoemText()">
+<option value="0">Glaoch Abhaile — Áine Ní Ghlinn</option>
+<option value="1">Dínit an Bhróin — Máirtín Ó Direáin</option>
+<option value="2">Iníon — Áine Durkin</option>
+<option value="3">Deireadh na Feide — Ailbhe Ní Ghearbhuigh</option>
+<option value="4">Úirchill an Chreagáin — Art Mac Cumhaidh</option>
 </select>
-<div class="poem-image-wrap">
-<img id="poemIllustration" src="https://upload.wikimedia.org/wikipedia/commons/4/4d/A_mother_cries_in_grief_while_comforting_her_dying_daughter%2C_Wellcome_V0015179.jpg" alt="Illustration related to Dínit an Bhróin">
-<p id="poemImageCaption" class="small">Dínit an Bhróin — an historical illustration associated with grief and mourning.</p>
-</div>
-</div>
-</section>
+<h3 id="poemTitle">Glaoch Abhaile</h3><p id="poemAuthor" class="small">Le hÁine Ní Ghlinn</p>
+<div id="poemText" class="poem-text" lang="ga"></div>
+</div></section>
 <section id="pictureSection" class="mode-section" hidden>
 <div class="card">
-<div class="small">AN TSRAITH PICTIÚR</div>
-<h2>Picture sequence practice</h2>
-<p>Practise describing the pictures in Irish, keeping your chosen tense consistent and telling the story in a clear sequence.</p>
-<p class="small">The picture sets, preparation timer and follow-up questions still need to be added.</p>
-</div>
-</section>
+<div class="small">AN TSRAITH PICTIÚR</div><h2>Sraith Pictiúr 2027</h2>
+<p class="small">Choose one of the 20 sequences. The viewer loads the corresponding Scoilnet resource page, which includes resources for the actual picture sequence. If it does not display inside this page, use the link below to open it directly.</p>
+<label for="sraithChoice">Choose a picture sequence</label><br>
+<select id="sraithChoice" onchange="showSraith()">
+<option value="0">1. Cuairt ar Aintín i Nua-Eabhrac</option>
+<option value="1">2. Imreoir Gortaithe</option>
+<option value="2">3. Bua sa chomórtas díospóireachta</option>
+<option value="3">4. Ná húsáid an cárta creidmheasa gan chead</option>
+<option value="4">5. Ag toghadh scoláire na bliana</option>
+<option value="5">6. An Ghaeilge – seoid luachmhar agus cuid dár gcultúr</option>
+<option value="6">7. Obair dhian: torthaí maithe san Ardteistiméireacht</option>
+<option value="7">8. Comhoibriú an Phobail</option>
+<option value="8">9. Samhradh Iontach</option>
+<option value="9">10. Drochaimsir an Gheimhridh – Athrú Aeráide</option>
+<option value="10">11. Timpiste sa Choláiste Samhraidh</option>
+<option value="11">12. Sláinte na nÓg – Seachtain na Sláinte</option>
+<option value="12">13. Bua ag Cór na Scoile</option>
+<option value="13">14. Teip sa Scrúdú Tiomána</option>
+<option value="14">15. Breoite ar Scoil</option>
+<option value="15">16. Agallamh do nuacht TG4@7</option>
+<option value="16">17. Madra ar Strae</option>
+<option value="17">18. Na Déagóirí Cróga</option>
+<option value="18">19. Rialacha na Scoile</option>
+<option value="19">20. Fadhbanna ar saoire</option>
+</select>
+<p><a id="sraithSourceLink" href="https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2027/cuairt/" target="_blank" rel="noopener">Open this sequence on Scoilnet</a></p>
+<iframe id="sraithViewer" title="Scoilnet picture sequence resource" src="https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2027/cuairt/" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:650px;border:0;border-radius:12px;background:#fff"></iframe>
+<p class="small">Source collection: <a href="https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2027/" target="_blank" rel="noopener">Scoilnet — Sraith Pictiúr 2027</a>. Some sequences are reused from earlier SEC years.</p>
+</div></section>
 </main>
 
 <script>
@@ -154,6 +173,160 @@ function showPoemIllustration(){
  img.src=item.src;img.alt=item.alt;
  document.getElementById("poemImageCaption").textContent=item.title+" — "+item.caption;
 }
+
+const poems=[
+{title:"Glaoch Abhaile",author:"Le hÁine Ní Ghlinn",text:`Sea sea a Mham 
+Go diail ar fad 
+Tá árasán agam 
+dhá sheomra 
+iad breá cluthar 
+Teas lárnach agus uile 
+No níl fón agam go fóill 
+Ach beadsa chugaibh 
+don Nollaig 
+Sea don Nollaig 
+le cúnamh Dé … 
+Leagann síos an fón 
+Crochann a mhála dufail 
+ar a ghuaille 
+a mhála codlata 
+faoina ascaill 
+is siúlann ar ais 
+chuig a bhosca 
+taobh thiar de 
+Stáisiún Waterloo`},
+{title:"Dínit an Bhróin",author:"Le Máirtín Ó Direáin",text:`Nochtaíodh domsa tráth 
+Dínit mhór an bhróin,  
+Ar fheiceáil dom beirt bhan 
+Ag siúl amach ó shlua 
+I bhfeisteas caointe dubh  
+Gan focal astu beirt:  
+D’imigh an dínit leo  
+Ón slua callánach mór.  
+Bhí freastalán istigh  
+Ó línéar ar an ród,  
+Fuadar faoi gach n-aon,  
+Gleo ann is caint ard; 
+Ach an bheirt a bhí ina dtost,  
+A shiúil amach leo féin  
+i bhfeisteas caointe dubh, 
+D’imigh an dínit leo.`},
+{title:"Iníon",author:"Le hÁine Durkin",text:`Tá deora i do shúile anois, 
+ag do ráiteas gontach searbh, 
+‘Níl clue a’d, Mom!’ a dúirt tú liom, 
+‘s tú ag iompú uaim le fearg. 
+Bhí mise freisin i d’áitse tráth, 
+i mo dhéagóir meidhreach cool, 
+a cheap gur óinseach cheart an bhean 
+a chuir cosa i dtaca romham. 
+Anois tuigim ciall na máthar sin, 
+agus iníon óg a’m fhéin, 
+is déanaim mar a mhol sí dhom,  
+lena chomhairle láidir thréan. 
+Is ceapann tú go dteipim ort,  
+bhuel, tuigim duit, a chroí, 
+ach níl aon lá nár mhéadaigh mo ghrá, 
+ó tháinig tusa ar an saol.`},
+{title:"Deireadh na Feide",author:"Le hAilbhe Ní Ghearbhuigh",text:`Inniu féin 
+is cuimhin le muintir Aas 
+go mbíodh teanga 
+á feadaíl 
+ages na haoirí 
+fadó 
+fead a ghabh 
+bealach fuaime an ghleanna 
+idir féarach is sráidbhaile 
+fead a d'iompair 
+nuacht an lae 
+idir aoirí 
+agus na mná a d'oibrigh 
+sna goirt máguaird, 
+feadaíl nach dtuigtí 
+lasmuigh den bparóiste. 
+Nuair a tháinig na Naitsithe 
+choimeád an feadaíl 
+Giúdaigh slán ó chontúirt, 
+chuir scéalta an Résistance 
+ó bhéal go béal faoi rún, 
+chabhraigh le píolótaí ‘bhí imithe amú 
+teorainn na Spáinne a aimsiú. 
+Níor chualathas ó shin í. 
+Maireann sí i gcuimhne na ndaoine, 
+an teanga feadaíola seo, 
+ach níl ar chumas éinne 
+na fuaimeanna a aithris. 
+Níor deineadh aon taifead.`},
+{title:"Úirchill an Chreagáin",author:"Le hArt Mac Cumhaidh",text:`Ag Úirchill an Chreagáin a chadail mé aréir faoi bhrón 
+is le héirí na maidne tháinig ainnir fá mo dhéin le póig; 
+Bhí gríos-ghrua ghartha aici ‘gus lainnir ina céibh mar ór 
+‘s gurb é íocshláinte an domhain bheith ag amharc ar an ríoghain óig. 
+‘A fhialfhir charthanaigh, ná caitear thusa i ndealramh bróin 
+ach éirigh ‘ do sheasamh ‘gus aistrigh liom siar sa ród 
+go tír dheas na meala nach bhfuair Gallaibh ann cead réim go fóill 
+mar ‘bhfaighir aoibhneas ar hallaibh do do mhealladh le siansa ceoil. 
+‘Cha diúltfainn do chuireadh ar a gcruinníonn siad na ríthe d’ór 
+ach gur cladhartha liom scarúint le mo charaid ‘tá sa tír go fóill; 
+an céile úd a mheallas le mo gheallúint tráth bhí sí óg, 
+dá dtréigfinn anois í gur fiosach damh go mbeadh sí i mbrón.’ 
+‘Cha shílim gur caraid duit a maireann de do ghaoltaibh deo – 
+tá tú faofa, gan earra, bocht, earraoideach, baoth, gan dóigh; 
+nach mb’fhearr dhuitse imeacht le hainnir na maothchraobh meor 
+nó an tírse a bheith ag fanóid faoi gach rabhcán dá ndéan tú ‘ cheol?’ 
+‘A ríoghain deas mhilis, an tú Helen fár treaghdadh sló 
+nó an de na naoi mná deasa thú ó Pharnassus bhí déanta i gcló?; 
+Cá tír insa chruinne ‘nar hoileadh thú, a réalt gan cheo, 
+lér mhian leat mo shamhailse a bheith ag cagarnaigh leat siar sa ród?’ 
+‘Ná fiafraigh dhíom ceastaibh óir cha gcadlaim ar an taobhsa ‘Bhóinn; 
+is síogaí beag linbh mé a hoileadh le taobh Ghráinne Óig; 
+i mbrúin cheart na n-ollamh bím go follas ag dúscadh an cheoil, 
+san oíche ag Teamhair ’s ar maidin i gclár Thír Eoghain.’ 
+‘Sé mo ghéarghoin tinnis gur theastaigh uainn Gaeil Thír Eoghain 
+agus oidhríbh an Fheadha gan seaghais faoi léig ár gcóir, 
+géagaibh glandaite Néill Fhrasaigh nach dtréigfeadh an ceol 
+is chuirfeadh éide fá Nollaig ar na hollaimh bheadh ag géilleadh dóibh.’ 
+‘Ó treaghdadh na treabhaibh bhí in Eachroim is fa-raoir! fán mBóinn, 
+sliocht Íre, na flathaibh bhéaradh fascadh do gach draoi gan ghleo, 
+nach mb’fhearr dhuitse sna liosaibh agus mise le do thaoibh gach neoin 
+ná saighde chlann Bhullaí a bheith ag tolladh fá do chroí go deo?’ 
+‘A ríoghain deas mhilis, más cinniúin damh tú fein mar stór, 
+tabhair léagsa is gealladh damh sul fá n-aistre mé leat siar sa ród 
+má éagaim fán tSeanainn, i gcrích Mhanainn nó san Éiphte mhór 
+gurb i gcill chumhra an Chreagáin a leagfar mé i gcré faoi fhód.`}
+];
+function showPoemText(){
+ const p=poems[Number(document.getElementById("poemChoice").value)];
+ document.getElementById("poemTitle").textContent=p.title;
+ document.getElementById("poemAuthor").textContent=p.author;
+ document.getElementById("poemText").textContent=p.text;
+}
+const sraithPages=[
+"https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2027/cuairt/",
+"https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2027/imreoir/",
+"https://www.scoilnet.ie/index.php?id=778",
+"https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2027/na/",
+"https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2027/toghadh/",
+"https://www.scoilnet.ie/index.php?id=781",
+"https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2026/obair/",
+"https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2026/comhoibriu/",
+"https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2027/samhradh/",
+"https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2026/drochaimsir/",
+"https://www.scoilnet.ie/index.php?id=786",
+"https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2026/slainte/",
+"https://www.scoilnet.ie/index.php?id=788",
+"https://www.scoilnet.ie/index.php?id=789",
+"https://www.scoilnet.ie/index.php?id=784",
+"https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2027/agallamh/",
+"https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2027/madra/",
+"https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2026/deagoiri/",
+"https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2026/rialacha/",
+"https://www.scoilnet.ie/go-to-post-primary/gaeilge/bailiuchain/2026/fadbhbanna/"
+];
+function showSraith(){
+ const url=sraithPages[Number(document.getElementById("sraithChoice").value)];
+ document.getElementById("sraithViewer").src=url;
+ document.getElementById("sraithSourceLink").href=url;
+}
+
 function showMode(mode){
  const modes={general:"generalSection",poem:"poemSection",picture:"pictureSection"};
  Object.entries(modes).forEach(([key,id])=>{
