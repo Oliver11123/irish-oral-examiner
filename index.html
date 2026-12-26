@@ -100,14 +100,11 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 </div>
 
 <div class="card">
-<p class="small">YOUR SPOKEN ANSWER</p><textarea id="answer" placeholder="Speak in Irish or type your answer here..."></textarea><p class="small" id="micStatus">Microphone is off.</p>
-<p class="small">PRACTICE NOTES — optional</p>
-<textarea id="notes" placeholder="Write notes here after answering..."></textarea>
+<p class="small">YOUR SPOKEN ANSWER</p><textarea id="answer" placeholder="Speak in Irish or type your answer here..."></textarea><p class="small" id="micStatus" hidden>Microphone is off.</p>
 <div class="controls">
 <button onclick="nextTopic()">Next topic →</button>
-<button class="secondary" onclick="restart()">Restart exam</button>
 </div>
-<p id="status" class="small">Ready to begin.</p>
+<p id="status" class="small" hidden>Ready to begin.</p>
 </div>
 </section>
 <section id="poemSection" class="mode-section" hidden>
@@ -558,7 +555,7 @@ function restart(){
  const chosen=selectedTopicIndexes();
  examTopics=chosen.length?chosen.map(i=>topics[i]):topics.slice();
  totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
- document.getElementById("notes").value="";
+ const notes=document.getElementById("notes");if(notes)notes.value="";
  document.getElementById("answer").value="";
  document.getElementById("micStatus").textContent="Microphone is off.";
  document.getElementById("status").textContent="Ready to begin.";
