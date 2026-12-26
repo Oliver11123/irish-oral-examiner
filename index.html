@@ -21,6 +21,7 @@ button,select{border:0;border-radius:9px;padding:13px;margin:5px;font-size:15px}
 button{background:#25845d;color:white}
 button.secondary{background:#405267}
 button:disabled{opacity:.4}
+button.mic-active{background:#d62828;color:white}
 .controls{display:flex;flex-wrap:wrap;justify-content:center}
 select{background:#fff;color:#111}
 .duration-control{width:100%;padding:10px 6px;text-align:left}
@@ -82,7 +83,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <div class="small">EXAMINER</div>
 <h2 id="question">Cuir tús leis an scrúdú.</h2>
 <div class="controls">
-<button onclick="speakQuestion()">🔊 Hear question</button><button class="secondary" onclick="startListening()">🎙️ Answer aloud</button>
+<button onclick="speakQuestion()">🔊 Hear question</button><button id="micButton" class="secondary" onclick="toggleListening()">🎙️ Turn microphone on</button>
 <button class="secondary" onclick="nextQuestion()">Next question</button>
 </div>
 </div>
@@ -247,16 +248,72 @@ function speakQuestion(){
  }
 }
 
-function startListening(){
+let listening=false;
+let finalTranscript="";
+let restartMicTimer=null;
+
+function setMicButton(){
+ const button=document.getElementById("micButton");
+ button.textContent=listening?"🔴 Turn microphone off":"🎙️ Turn microphone on";
+ button.classList.toggle("mic-active",listening);
+}
+
+function toggleListening(){
+ if(listening){
+  listening=false;
+  clearTimeout(restartMicTimer);
+  if(recognition){try{recognition.stop();}catch(e){}}
+  setMicButton();
+  document.getElementById("micStatus").textContent="Microphone is off.";
+  return;
+ }
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){document.getElementById("micStatus").textContent="Speech recognition is not supported here. Type your answer instead.";return;}
- if(recognition){try{recognition.stop();}catch(e){}}
- recognition=new SR(); recognition.lang="ga-IE"; recognition.continuous=false; recognition.interimResults=true;
- document.getElementById("micStatus").textContent="Listening… Speak in Irish.";
- recognition.onresult=(e)=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+" ";document.getElementById("answer").value=t.trim();};
- recognition.onerror=(e)=>document.getElementById("micStatus").textContent="Microphone error: "+e.error+". Type your answer instead.";
- recognition.onend=()=>document.getElementById("micStatus").textContent="Listening stopped. Check the transcript for mistakes.";
- try{recognition.start();}catch(e){document.getElementById("micStatus").textContent="Could not start microphone. Check browser permission."}
+ if(!SR){
+  document.getElementById("micStatus").textContent="Speech recognition is not supported here. Type your answer instead.";
+  return;
+ }
+ finalTranscript=document.getElementById("answer").value.trim();
+ listening=true;
+ setMicButton();
+ startRecognitionSession(SR);
+}
+
+function startRecognitionSession(SR){
+ if(!listening)return;
+ recognition=new SR();
+ recognition.lang="ga-IE";
+ recognition.continuous=true;
+ recognition.interimResults=true;
+ recognition.onresult=(e)=>{
+  let interim="";
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   const text=e.results[i][0].transcript;
+   if(e.results[i].isFinal)finalTranscript+=(finalTranscript?" ":"")+text.trim();
+   else interim+=text;
+  }
+  document.getElementById("answer").value=(finalTranscript+" "+interim).trim();
+ };
+ recognition.onerror=(e)=>{
+  document.getElementById("micStatus").textContent="Microphone issue: "+e.error+". You can turn the microphone off or check browser permission.";
+  if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture"){
+   listening=false;setMicButton();
+  }
+ };
+ recognition.onend=()=>{
+  if(listening){
+   document.getElementById("micStatus").textContent="Reconnecting microphone…";
+   restartMicTimer=setTimeout(()=>startRecognitionSession(SR),300);
+  }else{
+   document.getElementById("micStatus").textContent="Microphone is off.";
+  }
+ };
+ try{
+  recognition.start();
+  document.getElementById("micStatus").textContent="Microphone is on. Speak in Irish; tap the red button when finished.";
+ }catch(e){
+  listening=false;setMicButton();
+  document.getElementById("micStatus").textContent="Could not start microphone. Check browser permission.";
+ }
 }
 
 function finish(){
