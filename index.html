@@ -1,7 +1,7 @@
 
 <!-- GitHub write-access check: confirmed through ChatGPT on 26 December 2026. -->
 <!DOCTYPE html>
-<html lang="ga">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -101,7 +101,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 
 <div class="card">
 <div class="small">CURRENT TOPIC</div>
-<h2 id="topic">An Fáiltiú</h2>
+<h2 id="topic" lang="ga">An Fáiltiú</h2>
 <div class="progress"><div id="bar"></div></div>
 <p class="small" id="progressText">Topic 1 of 13</p>
 <div class="small">TOPIC TIMER</div>
@@ -111,7 +111,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <div class="card">
 <div class="small">EXAMINER</div>
 <div class="examiner-avatar"><div id="examinerAvatar" class="avatar-face" aria-hidden="true">🧑‍🏫</div><div><strong>Do scrúdaitheoir Gaeilge</strong><p class="small" style="margin:4px 0">Éist go cúramach leis an gceist.</p></div></div>
-<h2 id="question">Cuir tús leis an scrúdú.</h2><p id="adaptiveNote"></p>
+<h2 id="question" lang="ga">Cuir tús leis an scrúdú.</h2><p id="adaptiveNote"></p>
 <div class="controls">
 <button onclick="speakQuestion()">🔊 Hear question</button><button id="micButton" class="secondary" onclick="toggleListening()">🎙️ Turn microphone on</button>
 <button class="secondary" id="backQuestionButton" onclick="backQuestion()" disabled>← Back</button><button class="secondary" onclick="nextQuestion()">Next question →</button>
@@ -119,7 +119,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 </div>
 
 <div class="card">
-<p class="small">YOUR SPOKEN ANSWER</p><textarea id="answer" placeholder="Speak in Irish or type your answer here..."></textarea><p class="small" id="micStatus">Microphone is off.</p>
+<p class="small">YOUR SPOKEN ANSWER</p><textarea id="answer" lang="ga" placeholder="Speak in Irish or type your answer here..."></textarea><p class="small" id="micStatus">Microphone is off.</p>
 <div class="controls">
 <button id="nextTopicButton" onclick="nextTopic()">Next topic →</button>
 </div>
@@ -195,7 +195,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <p lang="ga">Cad a dhéanfá féin sa chás sin?</p>
 </div>
 <label for="sraithNotes">Your notes for this sequence</label>
-<textarea id="sraithNotes" class="sraith-note" placeholder="Write key verbs, useful phrases and a short outline in Irish…"></textarea>
+<textarea id="sraithNotes" lang="ga" class="sraith-note" placeholder="Write key verbs, useful phrases and a short outline in Irish…"></textarea>
 <div class="controls"><button type="button" onclick="saveSraithNotes()">Save notes on this device</button></div>
 <p id="sraithNotesStatus" class="small" role="status" aria-live="polite"></p>
 </div>
@@ -534,6 +534,7 @@ function queueAdaptiveFollowup(){
  if(askedQuestions.has(follow))return false;
  askedQuestions.add(follow);
  adaptiveFollowups.add(followupKey);
+ adaptiveFollowups.add(topicIndex+":"+follow);
  recordAnswer();
  const questions=examTopics[topicIndex][1];
  for(let i=questions.length-1;i>questionIndex;i--){
