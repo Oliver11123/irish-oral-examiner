@@ -306,6 +306,7 @@ function showMode(mode){
   document.getElementById(id).hidden=key!==mode;
   document.getElementById("nav-"+key).classList.toggle("active",key===mode);
  });
+ if(mode==="poem") showPoemText();
 }
 const topics = buildQuestionBank();
 function buildQuestionBank(){
