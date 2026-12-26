@@ -590,7 +590,7 @@ function createReport(){
  const all=answerLog, totalWords=all.reduce((n,x)=>n+analyseAnswer(x.answer).words,0), long=all.filter(x=>analyseAnswer(x.answer).words>=18).length, reasons=all.filter(x=>analyseAnswer(x.answer).hasReason).length, examples=all.filter(x=>analyseAnswer(x.answer).hasExample).length, links=all.filter(x=>analyseAnswer(x.answer).connectors.length).length;
  const coverage=new Set(all.map(x=>x.topic)).size, topicNames=[...new Set(all.map(x=>x.topic))];
  const vocab=all.reduce((n,x)=>n+analyseAnswer(x.answer).connectors.length,0);
- const communication=Math.min(45,Math.round((Math.min(1,totalWords/260)*15)+(Math.min(1,long/Math.max(1,all.length*.55))*12)+(Math.min(1,reasons/Math.max(1,all.length*.5))*9)+(Math.min(1,examples/Math.max(1,all.length*.35))*5)+(Math.min(1,coverage/Math.max(1,examTopics.length))*4));
+ const communication=Math.min(45,Math.round((Math.min(1,totalWords/260)*15)+(Math.min(1,long/Math.max(1,all.length*.55))*12)+(Math.min(1,reasons/Math.max(1,all.length*.5))*9)+(Math.min(1,examples/Math.max(1,all.length*.35))*5)+(Math.min(1,coverage/Math.max(1,examTopics.length))*4)));
  const repertoire=Math.min(75,Math.round(Math.min(1,vocab/Math.max(1,all.length*.8))*25+Math.min(1,totalWords/450)*20+Math.min(1,all.filter(x=>analyseAnswer(x.answer).words>=25).length/Math.max(1,all.length*.35))*15+Math.min(1,coverage/Math.max(1,examTopics.length))*15));
  const score=communication+repertoire;
  const weak=topicNames.map(name=>({name,words:all.filter(x=>x.topic===name).reduce((n,x)=>n+analyseAnswer(x.answer).words,0)})).sort((a,b)=>a.words-b.words);
