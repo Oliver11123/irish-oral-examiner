@@ -186,9 +186,6 @@ function startExam(){
  examTopics=chosen.map(i=>topics[i]);
  totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
  topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;
- const chosen=selectedTopicIndexes();
- examTopics=chosen.length?chosen.map(i=>topics[i]):topics.slice();
- totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
  running=true;
  document.getElementById("status").textContent="Tá an scrúdú tosaithe.";
  showQuestion();
@@ -265,6 +262,9 @@ function restart(){
  running=false;
  clearInterval(interval);
  topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;
+ const chosen=selectedTopicIndexes();
+ examTopics=chosen.length?chosen.map(i=>topics[i]):topics.slice();
+ totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
  document.getElementById("notes").value="";
  document.getElementById("answer").value="";
  document.getElementById("micStatus").textContent="Microphone is off.";
