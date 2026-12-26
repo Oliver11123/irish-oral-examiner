@@ -76,7 +76,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <input id="duration" type="range" min="0" max="60" step="1" value="10" oninput="updateDurationLabel()">
 <div class="duration-scale"><span>0 min · Unlimited</span><span>60 min · 1 hour</span></div>
 </div>
-<button onclick="startExam()">Start exam</button>
+<button onclick="startExam()">Start exam</button><button type="button" class="secondary" onclick="restart()">Restart exam</button>
 </div>
 </div>
 
@@ -94,7 +94,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <h2 id="question">Cuir tús leis an scrúdú.</h2>
 <div class="controls">
 <button onclick="speakQuestion()">🔊 Hear question</button><button id="micButton" class="secondary" onclick="toggleListening()">🎙️ Turn microphone on</button>
-<button class="secondary" onclick="nextQuestion()">Next question</button>
+<button class="secondary" id="backQuestionButton" onclick="backQuestion()" disabled>← Back</button><button class="secondary" onclick="nextQuestion()">Next question →</button>
 </div>
 </div>
 
@@ -164,6 +164,9 @@ let examTopics=topics.slice();
 let totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
 let recognition=null;
 let interval=null;
+let savedAnswers={};
+function answerKey(){return topicIndex+":"+questionIndex;}
+function saveCurrentAnswer(){savedAnswers[answerKey()]=document.getElementById("answer").value;}
 
 function renderTopicChoices(){
  const host=document.getElementById("topicChoices");
@@ -222,6 +225,9 @@ function showQuestion(){
  " · Question "+(questionIndex+1)+" of "+examTopics[topicIndex][1].length+" · Total "+(questionNumber()+1)+" of "+totalQuestions;
  document.getElementById("bar").style.width=
  (questionNumber()/totalQuestions*100)+"%";
+ document.getElementById("answer").value=savedAnswers[answerKey()]||"";
+ finalTranscript=document.getElementById("answer").value.trim();
+ document.getElementById("backQuestionButton").disabled=questionNumber()===0;
 }
 
 function questionNumber(){return examTopics.slice(0,topicIndex).reduce((n,t)=>n+t[1].length,0)+questionIndex;}
@@ -232,7 +238,7 @@ function startExam(){
  if(chosen.length===0){document.getElementById("status").textContent="Please select at least one topic.";return;}
  examTopics=chosen.map(i=>topics[i]);
  totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
- topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;
+ topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;savedAnswers={};
  running=true;
  document.getElementById("status").textContent="Tá an scrúdú tosaithe.";
  showQuestion();
@@ -252,18 +258,29 @@ function startExam(){
 
 function nextQuestion(){
  if(!running)return;
+ saveCurrentAnswer();
  if(questionIndex<examTopics[topicIndex][1].length-1){
  questionIndex++;
  topicElapsed=0;
- document.getElementById("answer").value="";
  showQuestion();
  }else{
  nextTopic();
  }
 }
 
+function backQuestion(){
+ if(!running)return;
+ saveCurrentAnswer();
+ if(questionIndex>0){questionIndex--;}
+ else if(topicIndex>0){topicIndex--;questionIndex=examTopics[topicIndex][1].length-1;}
+ else return;
+ topicElapsed=0;
+ showQuestion();
+}
+
 function nextTopic(){
  if(!running)return;
+ saveCurrentAnswer();
  if(topicIndex<examTopics.length-1){
  topicIndex++;
  questionIndex=0;
@@ -362,7 +379,7 @@ function finish(){
 function restart(){
  running=false;
  clearInterval(interval);
- topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;
+ topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;savedAnswers={};
  const chosen=selectedTopicIndexes();
  examTopics=chosen.length?chosen.map(i=>topics[i]):topics.slice();
  totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
