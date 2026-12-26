@@ -167,6 +167,7 @@ function update(){
 }
 
 function showQuestion(){
+ if(window.WebReader)window.WebReader.stop();
  document.getElementById("topic").textContent=examTopics[topicIndex][0];
  document.getElementById("question").textContent=
  examTopics[topicIndex][1][questionIndex];
@@ -225,16 +226,13 @@ function nextTopic(){
 }
 
 function speakQuestion(){
- const text=document.getElementById("question").textContent;
- if(!("speechSynthesis" in window)){
- document.getElementById("status").textContent="Speech is not supported in this browser.";
- return;
+ if(window.WebReader){
+  window.WebReader.stop();
+  window.WebReader.play();
+  document.getElementById("status").textContent="Tá an cheist á léamh i nGaeilge ag ABAIR.";
+ }else{
+  document.getElementById("status").textContent="Tá glór ABAIR fós á luchtú. Fan cúpla soicind agus bain triail eile as.";
  }
- speechSynthesis.cancel();
- const speech=new SpeechSynthesisUtterance(text);
- speech.lang="ga-IE";
- speech.rate=0.88;
- speechSynthesis.speak(speech);
 }
 
 function startListening(){
@@ -276,5 +274,20 @@ function restart(){
 renderTopicChoices();
 update();
 </script>
+<script>
+window.WebReaderConfig = {
+ locale: "ga",
+ contentSelector: "#question",
+ panelPosition: "bottom-right",
+ collapseByDefault: true,
+ speed: 0.9,
+ dialect: "ga_CO",
+ voice: "ga_CO_snc_piper",
+ wordLookup: false,
+ announceMedia: false,
+ disableTeanglann: true
+};
+</script>
+<script src="https://webreader.abair.ie/script.js" async></script>
 </body>
 </html>
