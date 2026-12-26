@@ -1,10 +1,16 @@
 
 <!-- GitHub write-access check: confirmed through ChatGPT on 26 December 2026. -->
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ga">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173d35">
+<meta name="description" content="Free Leaving Certificate Irish oral exam practice.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.svg" type="image/svg+xml">
 <title>Scrúdú Béil Gaeilge</title>
 <style>
 *{box-sizing:border-box}
@@ -14,6 +20,16 @@ header h1{margin:0;font-size:23px}
 .mode-nav{display:flex;gap:6px;max-width:650px;margin:14px auto 0;padding:0 10px}
 .mode-nav button{flex:1;margin:0;padding:11px 6px;font-size:13px;background:#405267}
 .mode-nav button.active{background:#55a879;color:#071b13;font-weight:bold}
+.app-tools{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:10px auto 0;padding:0 10px}
+.app-tools button{font-size:13px;padding:8px 12px}
+#connectionStatus{margin:8px auto 0;padding:0 14px;max-width:650px;font-size:12px;color:#c7d9d0}
+.sraith-tracker{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.sraith-option{display:flex;align-items:flex-start;gap:8px;padding:8px;background:#172536;border-radius:8px;font-size:14px}
+.sraith-option input{width:18px;height:18px;flex:0 0 auto;accent-color:#55d69a}
+#sraithViewer{display:block;width:100%;height:min(72vh,720px);border:0;border-radius:10px;background:#fff;margin-top:12px}
+.sraith-timer{font-size:34px;text-align:center;font-weight:bold;font-variant-numeric:tabular-nums}
+.sraith-note{width:100%;min-height:110px;padding:12px;border-radius:9px}
+@media(max-width:480px){.sraith-tracker{grid-template-columns:1fr}.mode-nav{gap:4px;padding:0 6px}.mode-nav button{font-size:12px;padding:10px 4px}main{padding:10px}.card{padding:15px}}
 .mode-section[hidden]{display:none}
 main{max-width:650px;margin:auto;padding:16px}
 .card{background:#1d2b3a;border-radius:16px;padding:20px;margin:14px 0}
@@ -55,6 +71,8 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <button type="button" id="nav-poem" onclick="showMode('poem')">Poem</button>
 <button type="button" id="nav-picture" onclick="showMode('picture')">Sraith Pictiúr</button>
 </nav>
+<div class="app-tools"><button id="installButton" type="button" hidden>Install app</button></div>
+<p id="connectionStatus" role="status" aria-live="polite">Checking connection…</p>
 </header>
 <main>
 <section id="generalSection" class="mode-section">
@@ -137,10 +155,49 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <div id="poemText" class="poem-text" lang="ga"></div>
 </div></section>
 <section id="pictureSection" class="mode-section" hidden>
-<div class="card" style="min-height:55vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
-<div class="small">AN TSRAITH PICTIÚR</div>
-<h2>Sraith Pictiúr</h2>
-<p class="small">In Process of Building</p>
+<div class="card">
+<div class="small">AN TSRAITH PICTIÚR · 2027</div>
+<h2>Sraith Pictiúr Practice</h2>
+<p class="small">There are 20 picture sequences in the 2027 set. The current assessment adjustment is to prepare 10 of the 20. Choose your 10 below and track your preparation on this device.</p>
+<p class="small"><a href="https://www.scribd.com/document/1059315479/Sraithpictiu-r-2027" target="_blank" rel="noopener noreferrer">Open the supplied 2027 picture document on Scribd</a></p>
+<p class="small">The picture pages are shown through the original document viewer; they are not copied into this website. An internet connection and Scribd access may be required.</p>
+</div>
+<div class="card">
+<h3>Choose your 10 prepared sequences</h3>
+<p class="small">Tick up to 10 sequences. Your choices are saved in this browser.</p>
+<p id="sraithPreparedCount" aria-live="polite">0 of 10 prepared</p>
+<div id="sraithTracker" class="sraith-tracker"></div>
+<p id="sraithTrackerStatus" class="small" role="status" aria-live="polite"></p>
+</div>
+<div class="card">
+<h3>View a picture sequence</h3>
+<label for="sraithChoice">Choose a sequence</label><br>
+<select id="sraithChoice" onchange="showSraith()"></select>
+<div class="controls">
+<button type="button" onclick="chooseRandomSraith()">Choose a random prepared sequence</button>
+</div>
+<iframe id="sraithViewer" title="Selected Leaving Certificate 2027 Sraith Pictiúr pages" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<p id="sraithViewerStatus" class="small" role="status" aria-live="polite">Choose a sequence to open its page in the external document viewer.</p>
+<p class="small"><a id="sraithSourceLink" href="https://www.scribd.com/document/1059315479/Sraithpictiu-r-2027" target="_blank" rel="noopener noreferrer">Open the full picture document in a new tab</a></p>
+</div>
+<div class="card">
+<h3>Timed oral practice</h3>
+<p class="small">Take 30 seconds to plan, then describe the six pictures in Irish. After your description, practise asking the examiner three questions and answering three questions.</p>
+<div id="sraithPrepTimer" class="sraith-timer" aria-live="polite">00:30</div>
+<div class="controls">
+<button type="button" onclick="startSraithPrep()">Start 30-second preparation</button>
+<button type="button" class="secondary" onclick="resetSraithPrep()">Reset timer</button>
+</div>
+<div class="feedback-item">
+<strong>Useful follow-up questions</strong>
+<p lang="ga">Cén fáth ar tharla sé seo?</p>
+<p lang="ga">Cad a tharla ina dhiaidh sin?</p>
+<p lang="ga">Cad a dhéanfá féin sa chás sin?</p>
+</div>
+<label for="sraithNotes">Your notes for this sequence</label>
+<textarea id="sraithNotes" class="sraith-note" placeholder="Write key verbs, useful phrases and a short outline in Irish…"></textarea>
+<div class="controls"><button type="button" onclick="saveSraithNotes()">Save notes on this device</button></div>
+<p id="sraithNotesStatus" class="small" role="status" aria-live="polite"></p>
 </div>
 </section>
 </main>
@@ -300,25 +357,149 @@ function showMode(mode){
   document.getElementById("nav-"+key).classList.toggle("active",key===mode);
  });
  if(mode==="poem") showPoemText();
+ if(mode==="picture"){showSraith();}
+}
+const sraithTitles=[
+ "Cuairt ar Aintín i Nua-Eabhrac",
+ "Imreoir Gortaithe",
+ "Bua sa chomórtas díospóireachta",
+ "Ná húsáid an cárta creidmheasa gan chead",
+ "Ag toghadh scoláire na bliana",
+ "An Ghaeilge – seoid luachmhar agus cuid dár gcultúr",
+ "Obair dhian: torthaí maithe san Ardteistiméireacht",
+ "Comhoibriú an Phobail",
+ "Samhradh Iontach",
+ "Drochaimsir an Gheimhridh – Athrú Aeráide",
+ "Timpiste sa Choláiste Samhraidh",
+ "Sláinte na nÓg – Seachtain na Sláinte",
+ "Bua ag Cór na Scoile",
+ "Teip sa Scrúdú Tiomána",
+ "Breoite ar Scoil",
+ "Agallamh do nuacht TG4@7",
+ "Madra ar Strae",
+ "Na Déagóirí Cróga",
+ "Rialacha na Scoile",
+ "Fadhbanna ar saoire"
+];
+const sraithProgressKey="gaeilgeSraithPrepared2027";
+const sraithNotesKey="gaeilgeSraithNotes2027";
+let sraithPrepInterval=null,sraithPrepRemaining=30;
+function loadSraithPrepared(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(sraithProgressKey)||"[]");
+  return Array.isArray(saved)?[...new Set(saved.filter(n=>Number.isInteger(n)&&n>=0&&n<sraithTitles.length))].slice(0,10):[];
+ }catch(e){return [];}
+}
+function saveSraithPrepared(values){
+ try{localStorage.setItem(sraithProgressKey,JSON.stringify(values));}catch(e){}
+}
+function updateSraithCount(){
+ const host=document.getElementById("sraithTracker");
+ const selected=host?Array.from(host.querySelectorAll("input:checked")):[];
+ document.getElementById("sraithPreparedCount").textContent=selected.length+" of 10 prepared";
+}
+function renderSraithTracker(){
+ const host=document.getElementById("sraithTracker");
+ if(!host)return;
+ host.innerHTML="";
+ const prepared=new Set(loadSraithPrepared());
+ sraithTitles.forEach((title,index)=>{
+  const label=document.createElement("label");label.className="sraith-option";
+  const box=document.createElement("input");box.type="checkbox";box.value=String(index);box.checked=prepared.has(index);
+  box.addEventListener("change",()=>{
+   const selected=Array.from(host.querySelectorAll("input:checked")).map(x=>Number(x.value));
+   const status=document.getElementById("sraithTrackerStatus");
+   if(selected.length>10){box.checked=false;status.textContent="You can prepare a maximum of 10 sequences.";updateSraithCount();return;}
+   saveSraithPrepared(selected);status.textContent="Your preparation choices are saved on this device.";
+   updateSraithCount();
+  });
+  const name=document.createElement("span");name.textContent=(index+1)+". "+title;
+  label.append(box,name);host.append(label);
+ });
+ updateSraithCount();
+}
+function populateSraithChoice(){
+ const select=document.getElementById("sraithChoice");
+ if(!select)return;
+ select.innerHTML="";
+ sraithTitles.forEach((title,index)=>{
+  const option=document.createElement("option");option.value=String(index);option.textContent=(index+1)+". "+title;select.append(option);
+ });
+}
+function loadSraithNotes(){
+ const select=document.getElementById("sraithChoice");
+ const box=document.getElementById("sraithNotes");
+ if(!select||!box)return;
+ try{
+  const all=JSON.parse(localStorage.getItem(sraithNotesKey)||"{}");
+  box.value=typeof all[select.value]==="string"?all[select.value]:"";
+ }catch(e){box.value="";}
+}
+function saveSraithNotes(){
+ const select=document.getElementById("sraithChoice");
+ const box=document.getElementById("sraithNotes");
+ try{
+  const all=JSON.parse(localStorage.getItem(sraithNotesKey)||"{}");
+  all[select.value]=box.value;
+  localStorage.setItem(sraithNotesKey,JSON.stringify(all));
+  document.getElementById("sraithNotesStatus").textContent="Notes saved on this device.";
+ }catch(e){document.getElementById("sraithNotesStatus").textContent="Could not save notes in this browser. Check device storage settings.";}
+}
+function showSraith(){
+ const select=document.getElementById("sraithChoice");
+ if(!select)return;
+ const index=Number(select.value);
+ const page=index+2;
+ const title=sraithTitles[index];
+ const url="https://www.scribd.com/embeds/1059315479/content?start_page="+page+"&view_mode=scroll";
+ document.getElementById("sraithViewer").src=url;
+ document.getElementById("sraithViewerStatus").textContent="Showing page "+page+" for sequence "+(index+1)+": "+title+". If the viewer does not load, use the full-document link above.";
+ document.getElementById("sraithSourceLink").href="https://www.scribd.com/document/1059315479/Sraithpictiu-r-2027";
+ loadSraithNotes();
+}
+function chooseRandomSraith(){
+ const prepared=loadSraithPrepared();
+ const status=document.getElementById("sraithTrackerStatus");
+ if(!prepared.length){status.textContent="Choose at least one sequence in your preparation list first.";return;}
+ const index=prepared[Math.floor(Math.random()*prepared.length)];
+ document.getElementById("sraithChoice").value=String(index);
+ showSraith();
+ document.getElementById("sraithViewer").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function resetSraithPrep(){
+ clearInterval(sraithPrepInterval);sraithPrepInterval=null;sraithPrepRemaining=30;
+ document.getElementById("sraithPrepTimer").textContent="00:30";
+}
+function startSraithPrep(){
+ clearInterval(sraithPrepInterval);sraithPrepRemaining=30;
+ document.getElementById("sraithPrepTimer").textContent="00:30";
+ sraithPrepInterval=setInterval(()=>{
+  sraithPrepRemaining--;
+  document.getElementById("sraithPrepTimer").textContent="00:"+String(Math.max(0,sraithPrepRemaining)).padStart(2,"0");
+  if(sraithPrepRemaining<=0){
+   clearInterval(sraithPrepInterval);sraithPrepInterval=null;
+   document.getElementById("sraithTrackerStatus").textContent="Preparation time is up. Start describing the pictures in Irish.";
+  }
+ },1000);
 }
 const topics = buildQuestionBank();
 function buildQuestionBank(){
  const welcome=["Cad is ainm duit?","Cén aois thú?","Cén scrúduimhir atá agat?","Cá bhfuil tú i do chónaí?","Cén dáta breithe atá agat?"];
  const D=[
  ["Mé Féin",["Inis dom fút féin.","Cén cineál duine thú?","Cad iad na tréithe pearsanta atá agat?","Cad iad na spriocanna atá agat?","Conas a chuirfeadh do chairde síos ort?","Cad iad na rudaí a chuireann áthas ort?","Cad iad na dúshláin atá romhat?","An duine cúthail nó sóisialta thú?","Cé a spreagann thú?","Cad ba mhaith leat a fheabhsú fút féin?"],"do phearsantacht|do chuid spéiseanna|do chuid buanna|do chuid laigí|do ghnáthlá|do spriocanna|do chairde|do chuid freagrachtaí|do shaol mar dhalta|do phleananna|do chaitheamh aimsire|na rudaí a spreagann thú|an brú a bhíonn ort|do chuid ama|na hathruithe atá tagtha ort|na rudaí a bhfuil tú bródúil astu|an rud is mian leat a fheabhsú|an tionchar atá ag cairde ort|an tionchar atá ag do theaghlach ort|do shaol amach anseo|na rudaí a dhéanann tú go maith|na rudaí a fhoghlaimíonn tú ó bhotúin|do dhearcadh ar an saol|do ghnáthamh|an chaoi a ndéanann tú cinntí|na rudaí a chuireann imní ort|na rudaí a thugann misneach duit|an duine is mó a spreagann thú|na hathruithe ba mhaith leat a dhéanamh|an rud a dhéanann thú uathúil"],
- ["Caitheamh Aimsire",["Cad iad na caitheamh aimsire atá agat?","Cén spórt is fearr leat?","Cén fáth a dtaitníonn sé leat?","An bhfuil tú i do bhall de chlub?","An seinneann tú uirlis cheoil?","Cén saghas ceoil a thaitníonn leat?","An bhféachann tú ar an teilifís?","Cén clár teilifíse is fearr leat?","An bhfuil am agat do chaitheamh aimsire?","Cén fáth a bhfuil caitheamh aimsire tábhachtach?"],"spórt foirne|ceol agus uirlisí|cluichí|cluichí ríomhaire|cláir teilifíse|léitheoireacht|clubanna|aclaíocht|am le cairde|caitheamh aimsire nua|comórtais|ceolchoirmeacha|podchraoltaí|na meáin shóisialta|an costas a bhaineann le caitheamh aimsire|caitheamh aimsire laistigh|gníomhaíochtaí faoin aer|am le do theaghlach|caitheamh aimsire agus staidéar|do chuid éachtaí|do laoch spóirt|do spéiseanna mar pháiste|caitheamh aimsire amach anseo|obair dheonach|imeachtaí áitiúla|obair foirne|scíth agus caitheamh aimsire|scil nua|club áitiúil|na buntáistí a bhaineann le caitheamh aimsire"],
- ["Scoil",["Inis dom faoi do scoil.","Cá bhfuil do scoil suite?","Conas a théann tú ar scoil?","Cad iad na háiseanna atá ann?","Cad iad na hábhair atá á ndéanamh agat?","Cén t-ábhar is fearr leat?","Cén saghas múinteoirí atá agat?","Cad iad na rialacha scoile?","Cad iad na difríochtaí idir do scoil agus do sheanscoil?","Cad a d’athrófá faoi do scoil?"],"na háiseanna scoile|do sheomra ranga|na múinteoirí|na hábhair Ardteiste|an t-ábhar is deacra|obair bhaile|na rialacha|éide scoile|clubanna agus foirne|an leabharlann|an halla staidéir|iompar chun na scoile|an lá scoile|brú na scrúduithe|an córas oideachais|an caidreamh idir daltaí agus múinteoirí|do sheanscoil|do chairde ar scoil|áiseanna spóirt|áiseanna ceoil|an saol sa séú bliain|obair bhaile agus foghlaim|an tábhacht a bhaineann le hoideachas|do phlean staidéir|scrúduithe|teicneolaíocht sa seomra ranga|an lá scoile idéalach|do spriocanna don Ardteist|ábhair roghnacha|tacaíocht do dhaltaí"],
- ["Idirbhliain",["An ndearna tú an Idirbhliain?","An raibh sí roghnach i do scoil?","Cén fáth ar roghnaigh tú í?","Cad iad na hábhair a rinne tú?","Cad iad na modúil a rinne tú?","An ndearna tú taithí oibre?","Cá ndearna tú taithí oibre?","An ndeachaigh tú ar thurais?","Cad é buaicphointe na bliana?","An molfá í do dhaltaí eile?"],"forbairt phearsanta|ábhair roghnacha|modúil|taithí oibre|an áit oibre|dualgais ag an obair|scileanna nua|turais scoile|turas thar lear|imeachtaí scoile|díospóireachtaí|obair dheonach|cairde nua|sos ó scrúduithe|dúshláin|an t-athrú a tháinig ort|ullmhúchán don Ardteist|rudaí a thaitin leat|rudaí nár thaitin leat|an bhliain idéalach|taithí oibre agus an todhchaí|scileanna cumarsáide|obair foirne|neamhspleáchas|turais chultúrtha|cúrsaí nua|tacaíocht ó mhúinteoirí|athruithe ar an gclár|buntáistí na hIdirbhliana|an fáth ar chóir í a dhéanamh"],
+ ["Caitheamh Aimsire",["Cad iad na caitheamh aimsire atá agat?","Cén spórt is fearr leat?","Cén fáth a dtaitníonn sé leat?","An bhfuil tú i do bhall de chlub?","An seinneann tú uirlis cheoil?","Cén sórt ceoil a thaitníonn leat?","An bhféachann tú ar an teilifís?","Cén clár teilifíse is fearr leat?","An mbíonn go leor ama agat le haghaidh do chuid caitheamh aimsire?","Cén fáth a bhfuil caitheamh aimsire tábhachtach?"],"spórt foirne|ceol agus uirlisí|cluichí|cluichí ríomhaire|cláir teilifíse|léitheoireacht|clubanna|aclaíocht|am le cairde|caitheamh aimsire nua|comórtais|ceolchoirmeacha|podchraoltaí|na meáin shóisialta|an costas a bhaineann le caitheamh aimsire|caitheamh aimsire laistigh|gníomhaíochtaí faoin aer|am le do theaghlach|caitheamh aimsire agus staidéar|do chuid éachtaí|do laoch spóirt|do spéiseanna mar pháiste|caitheamh aimsire amach anseo|obair dheonach|imeachtaí áitiúla|obair foirne|scíth agus caitheamh aimsire|scil nua|club áitiúil|na buntáistí a bhaineann le caitheamh aimsire"],
+ ["Scoil",["Inis dom faoi do scoil.","Cá bhfuil do scoil suite?","Conas a théann tú ar scoil?","Cad iad na háiseanna atá ann?","Cad iad na hábhair atá á ndéanamh agat?","Cén t-ábhar is fearr leat?","Cén sórt múinteoirí atá i do scoil?","Cad iad na rialacha atá i do scoil?","Cad iad na difríochtaí idir do scoil agus do sheanscoil?","Cad a d’athrófá faoi do scoil?"],"na háiseanna scoile|do sheomra ranga|na múinteoirí|na hábhair Ardteiste|an t-ábhar is deacra|obair bhaile|na rialacha|éide scoile|clubanna agus foirne|an leabharlann|an halla staidéir|iompar chun na scoile|an lá scoile|brú na scrúduithe|an córas oideachais|an caidreamh idir daltaí agus múinteoirí|do sheanscoil|do chairde ar scoil|áiseanna spóirt|áiseanna ceoil|an saol sa séú bliain|obair bhaile agus foghlaim|an tábhacht a bhaineann le hoideachas|do phlean staidéir|scrúduithe|teicneolaíocht sa seomra ranga|an lá scoile idéalach|do spriocanna don Ardteist|ábhair roghnacha|tacaíocht do dhaltaí"],
+ ["Idirbhliain",["An ndearna tú an Idirbhliain?","An raibh sí roghnach i do scoil?","Cén fáth ar roghnaigh tú í?","Cad iad na hábhair a rinne tú?","Cad iad na modúil a rinne tú?","An bhfuair tú taithí oibre?","Cá bhfuair tú taithí oibre?","An ndeachaigh tú ar thurais?","Cad é buaicphointe na bliana?","An molfá í do dhaltaí eile?"],"forbairt phearsanta|ábhair roghnacha|modúil|taithí oibre|an áit oibre|dualgais ag an obair|scileanna nua|turais scoile|turas thar lear|imeachtaí scoile|díospóireachtaí|obair dheonach|cairde nua|sos ó scrúduithe|dúshláin|an t-athrú a tháinig ort|ullmhúchán don Ardteist|rudaí a thaitin leat|rudaí nár thaitin leat|an bhliain idéalach|taithí oibre agus an todhchaí|scileanna cumarsáide|obair foirne|neamhspleáchas|turais chultúrtha|cúrsaí nua|tacaíocht ó mhúinteoirí|athruithe ar an gclár|buntáistí na hIdirbhliana|an fáth ar chóir í a dhéanamh"],
  ["Ceantar",["Cén sórt ceantair ina bhfuil tú i do chónaí?","An baile nó an tuath atá i gceist?","Déan cur síos ar do theach.","Cad iad na háiseanna atá i do cheantar?","Cad is maith leat faoi?","Cad iad na fadhbanna atá ann?","An bhfuil iompar poiblí maith ann?","An bhfuil áiseanna ann do dhaoine óga?","Cad a dhéanfá chun é a fheabhsú?","Ar mhaith leat cónaí in áit eile?"],"do theach|na sráideanna|na siopaí|áiseanna spóirt|páirceanna|scoileanna áitiúla|an leabharlann|iompar poiblí|seirbhísí sláinte|áiseanna do dhéagóirí|an timpeallacht|bruscar agus glantacht|sábháilteacht|trácht|tithíocht|praghas tithe|na comharsana|imeachtaí pobail|áiseanna do dhaoine scothaosta|an ceantar san am atá thart|athruithe le blianta beaga anuas|cónaí faoin tuath|cónaí sa chathair|fadhbanna iompair|áiseanna atá ar iarraidh|do pháirc áitiúil|pleananna don cheantar|an chomhairle áitiúil|an áit is fearr leat|feabhas ar an gceantar"],
  ["Teaghlach",["Inis dom faoi do theaghlach.","Cé mhéad duine atá ann?","An bhfuil deartháireacha nó deirfiúracha agat?","Cé leis a réitíonn tú is fearr?","Cad a dhéanann sibh le chéile?","Cad iad na tréithe atá ag do thuismitheoirí?","An bhfuil peata agaibh?","An gcabhraíonn tú le hobair an tí?","An teaghlach mór nó beag atá agat?","Cén ról atá ag do theaghlach i do shaol?"],"do mháthair agus d’athair|do dheartháireacha|do dheirfiúracha|na daoine is sine|na daoine is óige|tréithe do theaghlaigh|caidreamh idir siblíní|gníomhaíochtaí le chéile|laethanta saoire|obair an tí|do chuid freagrachtaí|peataí|poist do thuismitheoirí|tionchar do theaghlaigh|nósanna teaghlaigh|easaontais sa teaghlach|réiteach fadhbanna|an duine is gaire duit|na cuimhní is fearr|an teaghlach sínte|na seantuismitheoirí|an tacaíocht a fhaigheann tú|difríochtaí idir glúnta|am a chaitheann sibh le chéile|tábhacht an teaghlaigh|athruithe i do theaghlach|do theaghlach amach anseo|an duine a spreagann thú|buntáistí teaghlach mór|buntáistí teaghlach beag"],
- ["An Deireadh Seachtaine Seo Caite",["Cad a rinne tú an deireadh seachtaine seo caite?","Cén t-am a dhúisigh tú Dé Sathairn?","Cad a d’ith tú don bhricfeasta?","Cá ndeachaigh tú chun staidéar a dhéanamh?","Cé mhéad uair a rinne tú staidéar?","Ar bhuail tú le do chairde?","Cad a rinne tú tráthnóna Dé Sathairn?","An raibh cluiche spóirt agat?","Cad a rinne tú Dé Domhnaigh?","Ar bhain tú taitneamh as?"],"maidin Dé Sathairn|do bhricfeasta|an staidéar|an leabharlann|an sos a ghlac tú|do chairde|an béile a bhí agat|an tsiúlóid|an ceol|an clár teilifíse|an cluiche spóirt|an turas|an aimsir|tráthnóna Dé Sathairn|an Domhnach|an dinnéar teaghlaigh|an áit ar thug tú cuairt uirthi|an rud ba dheise|an rud ba dheacra|am staidéir|am le cairde|an chaoi ar lig tú do scíth|an rud a d’athrófá|plean gan choinne|an bia|obair a bhí le déanamh agat|an comórtas|an chaoi ar mhothaigh tú|an rud a d’fhoghlaim tú|ullmhúchán don tseachtain"],
+ ["An Deireadh Seachtaine Seo Caite",["Cad a rinne tú an deireadh seachtaine seo caite?","Cén t-am a dhúisigh tú Dé Sathairn?","Cad a d’ith tú don bhricfeasta?","Cá ndeachaigh tú chun staidéar a dhéanamh?","Cá fhad a rinne tú staidéar?","Ar bhuail tú le do chairde?","Cad a rinne tú tráthnóna Dé Sathairn?","An raibh cluiche spóirt agat?","Cad a rinne tú Dé Domhnaigh?","Ar bhain tú taitneamh as?"],"maidin Dé Sathairn|do bhricfeasta|an staidéar|an leabharlann|an sos a ghlac tú|do chairde|an béile a bhí agat|an tsiúlóid|an ceol|an clár teilifíse|an cluiche spóirt|an turas|an aimsir|tráthnóna Dé Sathairn|an Domhnach|an dinnéar teaghlaigh|an áit ar thug tú cuairt uirthi|an rud ba dheise|an rud ba dheacra|am staidéir|am le cairde|an chaoi ar lig tú do scíth|an rud a d’athrófá|plean gan choinne|an bia|obair a bhí le déanamh agat|an comórtas|an chaoi ar mhothaigh tú|an rud a d’fhoghlaim tú|ullmhúchán don tseachtain"],
  ["An Deireadh Seachtaine Seo Chugainn",["Cad atá beartaithe agat don deireadh seachtaine seo chugainn?","An mbeidh tú ag déanamh staidéir?","Cá ndéanfaidh tú staidéar?","An mbuailfidh tú le do chairde?","An bhfuil pleananna speisialta agat?","An mbeidh cluiche spóirt agat?","Cad a dhéanfaidh tú chun do scíth a ligean?","An rachaidh tú amach le do theaghlach?","An mbeidh tú ag féachaint ar an teilifís?","Cad é an rud is mó a bhfuil tú ag tnúth leis?"],"maidin Dé Sathairn|plean staidéir|do chairde|do theaghlach|cluiche spóirt|siúlóid|ceol|clár teilifíse|béile|an áit a rachaidh tú|an aimsir|am scíthe|obair bhaile|tionscadal le críochnú|ullmhúchán don scrúdú|an Domhnach|pleananna roimh ré|rud nua le triail|plean a d’fhéadfadh athrú|an rud a bhfuil tú ag tnúth leis|rud nach bhfuil tú ag iarraidh a dhéanamh|do chuid ama|iompar|an duine a bheidh leat|an costas|plean cúltaca|drochaimsir|sos ón staidéar|tráthnóna Dé Domhnaigh|an tseachtain dár gcionn"],
  ["An Samhradh Seo Caite",["Cad a rinne tú an samhradh seo caite?","Ar ghlac tú sos tar éis na scrúduithe?","An ndeachaigh tú ar saoire?","Cá ndeachaigh tú?","Cé leis a chuaigh tú?","An raibh post samhraidh agat?","Cad iad na dualgais a bhí ort?","Ar imir tú spórt?","An ndeachaigh tú go dtí an Ghaeltacht?","Cad é an rud is fearr a rinne tú?"],"sos tar éis na scrúduithe|an tsaoire|an áit ar fhan tú|na rudaí a chonaic tú|na béilí|an post samhraidh|dualgais ag an obair|scileanna nua|airgead a thuill tú|spórt|cluichí|ceol|an Ghaeltacht|ranganna Gaeilge|imeachtaí tráthnóna|cairde nua|laethanta saoire teaghlaigh|an aimsir|an rud ba dheise|an rud ba mheasa|am scíthe|am oibre|áiteanna ar thug tú cuairt orthu|cuimhní is fearr|rud a chuir iontas ort|do chuid airgid|ullmhúchán don scoil|an difríocht ón scoilbhliain|rud a d’fhoghlaim tú|an samhradh ar fad"],
  ["An Samhradh Seo Chugainn",["Cad atá beartaithe agat don samhradh seo chugainn?","An nglacfaidh tú sos tar éis na scrúduithe?","An rachaidh tú ar saoire?","Cá rachaidh tú?","Cé leis a rachaidh tú?","An mbeidh post samhraidh agat?","Cad iad na dualgais a bheidh ort?","An mbeidh tú ag imirt spóirt?","An rachaidh tú go dtí an Ghaeltacht?","Cad é an rud is mó a bhfuil tú ag tnúth leis?"],"sos tar éis na scrúduithe|an tsaoire|an áit a bhfanfaidh tú|na daoine a bheidh leat|post samhraidh|dualgais ag an obair|airgead a thuillfidh tú|spórt|cluichí|an Ghaeltacht|ról mar chinnire|ranganna agus imeachtaí|cairde|am scíthe|ceol|rud nua a fhoghlaimeoidh tú|pleananna taistil|buiséad|áiteanna ar mhaith leat cuairt a thabhairt orthu|obair a bheidh le déanamh agat|ullmhúcháin|rud a d’fhéadfadh dul amú|plean cúltaca|cothromaíocht idir obair agus scíth|an rud is mó a bhfuil tú ag tnúth leis|difríocht ón samhradh seo caite|spriocanna|úsáid do chuid ama|pleananna le cairde|an saol tar éis na hArdteiste"],
  ["An Ollscoil",["Cad ba mhaith leat a dhéanamh tar éis na hArdteiste?","Cén cúrsa ollscoile a bhfuil suim agat ann?","Cén fáth a bhfuil suim agat ann?","Cén ollscoil ar mhaith leat freastal uirthi?","An raibh tú ag lá oscailte?","Cad iad na riachtanais iontrála?","An bhfuil scrúdú breise ag teastáil?","Cén ghairm bheatha atá uait?","An bhfuil plean eile agat?","An bhfuil tú ag tnúth le saol na hollscoile?"],"an cúrsa atá roghnaithe agat|an ollscoil is fearr leat|pointí iontrála|riachtanais bhreise|lá oscailte|an campas|cóiríocht do mhic léinn|saol sóisialta|costas an chúrsa|taithí oibre|an ghairm bheatha|na hábhair is fearr leat|tionchar do theaghlaigh|obair nó staidéar|plean eile|buntáistí céime|dúshláin an chúrsa|scrúdú iontrála|ullmhúchán don Ardteist|cothromaíocht idir staidéar agus saol sóisialta|taisteal chuig an ollscoil|maireachtáil as baile|scileanna don phost|an chúis ar roghnaigh tú é|duine a spreag thú|ionchais atá agat|saol tar éis na hollscoile|staidéar thar lear|taithí oibre|pleananna cúig bliana"],
- ["An Ghaeltacht",["An raibh tú sa Ghaeltacht riamh?","Cén Ghaeltacht ar thug tú cuairt uirthi?","Cá fhad a chaith tú ann?","Cén áit a raibh tú ag fanacht?","Cad iad na ranganna a bhí agat?","Cad iad na himeachtaí a rinne tú?","An ndeachaigh tú ar thurais?","Ar chuir tú feabhas ar do chuid Gaeilge?","Cad iad na fadhbanna atá ag ceantair Ghaeltachta?","Ar mhaith leat dul ar ais?"],"cúrsa Gaeilge|ranganna ar maidin|Gaeilge labhartha|scríbhneoireacht|léamhthuiscint|múinteoirí|teach lóistín|bean tí nó fear tí|béilí|imeachtaí tráthnóna|damhsa Gaelach|céilithe|turais deireadh seachtaine|na hoileáin Árainn|spóirt uisce|cairde nua|feabhas ar do chuid Gaeilge|buntáistí an tumoideachais|deacrachtaí a bhí agat|saol sa Ghaeltacht|áiseanna sa cheantar|easpa seirbhísí|iompar poiblí|costas an chúrsa|tábhacht na Gaeilge beo|brú ar phobail Ghaeltachta|laghdú ar líon na gcainteoirí|Gaeilge a chur chun cinn|post mar chinnire|filleadh ar an nGaeltacht"]
+ ["An Ghaeltacht",["An raibh tú sa Ghaeltacht riamh?","Cén Ghaeltacht ar thug tú cuairt uirthi?","Cá fhad a chaith tú ann?","Cén áit a raibh tú ag fanacht?","Cad iad na ranganna a bhí agat?","Cad iad na himeachtaí a rinne tú?","An ndeachaigh tú ar thurais?","Ar chuir tú feabhas ar do chuid Gaeilge?","Cad iad na dúshláin atá roimh na ceantair Ghaeltachta?","Ar mhaith leat dul ar ais?"],"cúrsa Gaeilge|ranganna ar maidin|Gaeilge labhartha|scríbhneoireacht|léamhthuiscint|múinteoirí|teach lóistín|bean tí nó fear tí|béilí|imeachtaí tráthnóna|damhsa Gaelach|céilithe|turais deireadh seachtaine|na hoileáin Árainn|spóirt uisce|cairde nua|feabhas ar do chuid Gaeilge|buntáistí an tumoideachais|deacrachtaí a bhí agat|saol sa Ghaeltacht|áiseanna sa cheantar|easpa seirbhísí|iompar poiblí|costas an chúrsa|tábhacht na Gaeilge beo|brú ar phobail Ghaeltachta|laghdú ar líon na gcainteoirí|Gaeilge a chur chun cinn|post mar chinnire|filleadh ar an nGaeltacht"]
  ];
- const patterns=[x=>"Cén fáth a bhfuil "+x+" tábhachtach?",x=>"An bhféadfá sampla pearsanta a thabhairt maidir le "+x+"?",x=>"Cad iad na buntáistí agus na míbhuntáistí a bhaineann le "+x+"?"];
+ const patterns=[x=>"Cén fáth a bhfuil "+x+" tábhachtach?",x=>"An bhféadfá sampla pearsanta a thabhairt dom a bhaineann le "+x+"?",x=>"Cad iad na buntáistí agus na míbhuntáistí a bhaineann le "+x+"?"];
  const out=[["An Fáiltiú",welcome]];
  for(const [name,base,facetText] of D){const extra=facetText.split("|").map((x,i)=>patterns[i%3](x));out.push([name,base.concat(extra)]);}
  return out;
@@ -326,6 +507,7 @@ function buildQuestionBank(){
 
 let topicIndex=0, questionIndex=0;
 let elapsed=0, topicElapsed=0, running=false;
+let adaptiveFollowups=new Set();
 let examTopics=topics.slice();
 let totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
 let recognition=null;
@@ -345,9 +527,13 @@ function recordAnswer(){const answer=document.getElementById("answer").value.tri
 function queueAdaptiveFollowup(){
  const answer=document.getElementById("answer").value.trim();
  if(!answer)return false;
+ const baseQuestion=examTopics[topicIndex][1][questionIndex];
+ const followupKey=topicIndex+":"+baseQuestion;
+ if(adaptiveFollowups.has(followupKey))return false;
  const follow=adaptQuestion(answer);
  if(askedQuestions.has(follow))return false;
  askedQuestions.add(follow);
+ adaptiveFollowups.add(followupKey);
  recordAnswer();
  const questions=examTopics[topicIndex][1];
  for(let i=questions.length-1;i>questionIndex;i--){
@@ -379,7 +565,7 @@ function startRevision(){
  examTopics=[[topics[n][0],topics[n][1].slice()]];
  totalQuestions=examTopics[0][1].length;
  topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;
- savedAnswers={};askedQuestions=new Set();answerLog=[];lastQuestion="";
+ savedAnswers={};askedQuestions=new Set();answerLog=[];lastQuestion="";adaptiveFollowups=new Set();
  document.getElementById("reportCard").hidden=true;
  status.hidden=false;
  status.textContent="Revision mode — take your time. Use Next question to practise and Back to revisit a question.";
@@ -472,7 +658,7 @@ function startExam(){
  clearInterval(interval);
  interval=null;
  stopListening();
- examMode="exam";examStartedAt=Date.now();askedQuestions=new Set();answerLog=[];lastQuestion="";
+ examMode="exam";examStartedAt=Date.now();askedQuestions=new Set();answerLog=[];lastQuestion="";adaptiveFollowups=new Set();
  document.getElementById("nextTopicButton").textContent="Next topic →";
  document.getElementById("reportCard").hidden=true;
  status.hidden=false;
@@ -648,23 +834,59 @@ function finish(){
  if(examMode==="exam")createReport();
 }
 function createReport(){
- const all=answerLog, totalWords=all.reduce((n,x)=>n+analyseAnswer(x.answer).words,0), long=all.filter(x=>analyseAnswer(x.answer).words>=18).length, reasons=all.filter(x=>analyseAnswer(x.answer).hasReason).length, examples=all.filter(x=>analyseAnswer(x.answer).hasExample).length, links=all.filter(x=>analyseAnswer(x.answer).connectors.length).length;
- const coverage=new Set(all.map(x=>x.topic)).size, topicNames=[...new Set(all.map(x=>x.topic))];
- const vocab=all.reduce((n,x)=>n+analyseAnswer(x.answer).connectors.length,0);
- const communication=Math.min(45,Math.round((Math.min(1,totalWords/260)*15)+(Math.min(1,long/Math.max(1,all.length*.55))*12)+(Math.min(1,reasons/Math.max(1,all.length*.5))*9)+(Math.min(1,examples/Math.max(1,all.length*.35))*5)+(Math.min(1,coverage/Math.max(1,examTopics.length))*4)));
- const repertoire=Math.min(75,Math.round(Math.min(1,vocab/Math.max(1,all.length*.8))*25+Math.min(1,totalWords/450)*20+Math.min(1,all.filter(x=>analyseAnswer(x.answer).words>=25).length/Math.max(1,all.length*.35))*15+Math.min(1,coverage/Math.max(1,examTopics.length))*15));
+ const all=answerLog.filter(x=>x.answer&&x.answer.trim());
+ const summary=document.getElementById("reportSummary");
+ const details=document.getElementById("reportDetails");
+ if(!all.length){
+  summary.innerHTML='<p>No written answers were recorded, so a score cannot be estimated.</p>';
+  details.innerHTML='<p class="feedback-item">Try answering a few questions before finishing the exam. Your practice history will only save attempts with answers.</p>';
+  document.getElementById("reportCard").hidden=false;
+  window.lastReportText="No written answers were recorded; no score was estimated.";
+  return;
+ }
+ const analyses=all.map(x=>analyseAnswer(x.answer));
+ const totalWords=analyses.reduce((n,a)=>n+a.words,0);
+ const uniqueWords=new Set(all.flatMap(x=>(x.answer.toLowerCase().match(/[\\p{L}’'-]+/gu)||[])));
+ const developed=analyses.filter(a=>a.words>=18).length;
+ const reasons=analyses.filter(a=>a.hasReason).length;
+ const examples=analyses.filter(a=>a.hasExample).length;
+ const links=analyses.filter(a=>a.connectors.length>0).length;
+ const connectorTypes=new Set(analyses.flatMap(a=>a.connectors));
+ const coverage=new Set(all.map(x=>x.topic)).size;
+ const topicNames=[...new Set(all.map(x=>x.topic))];
+ const avgWords=Math.round(totalWords/all.length);
+ const communication=Math.min(45,Math.round(
+  Math.min(1,developed/Math.max(1,all.length*.55))*10+
+  Math.min(1,reasons/Math.max(1,all.length*.5))*8+
+  Math.min(1,examples/Math.max(1,all.length*.3))*6+
+  Math.min(1,links/Math.max(1,all.length*.5))*6+
+  Math.min(1,coverage/Math.max(1,examTopics.length))*5+
+  Math.min(1,avgWords/22)*10
+ ));
+ const repertoire=Math.min(75,Math.round(
+  Math.min(1,uniqueWords.size/100)*25+
+  Math.min(1,connectorTypes.size/7)*15+
+  Math.min(1,avgWords/22)*15+
+  Math.min(1,totalWords/500)*10+
+  Math.min(1,analyses.filter(a=>a.words>=25).length/Math.max(1,all.length*.4))*10
+ ));
  const score=communication+repertoire;
  const weak=examTopics.map(topic=>({name:topic[0],words:all.filter(x=>x.topic===topic[0]).reduce((n,x)=>n+analyseAnswer(x.answer).words,0)})).sort((a,b)=>a.words-b.words);
  const weakestIndex=weak.length?topics.findIndex(t=>t[0]===weak[0].name):-1;
  if(weakestIndex>=0)document.getElementById("revisionTopic").value=String(weakestIndex);
- const feedback='<div class="report-score">'+score+' / 120</div><p>Estimated practice score only — not an official SEC mark. Transcript-based assessment cannot reliably grade pronunciation, accent, or vocal fluency.</p><div class="feedback-item">Cumas cumarsáide (communication): <strong>'+communication+' / 45</strong></div><div class="feedback-item">Stór Gaeilge (language range): <strong>'+repertoire+' / 75</strong></div><div class="feedback-item">Answers recorded: '+all.length+' · Total words: '+totalWords+' · Topics covered: '+coverage+'</div>';
- const suggestions=[];if(totalWords<250)suggestions.push("Develop answers with more detail and complete sentences.");if(reasons<all.length*.5)suggestions.push("Give reasons using phrases such as “mar gheall ar” and “toisc go”.");if(examples<all.length*.35)suggestions.push("Include personal examples to make answers more convincing.");if(links<all.length*.5)suggestions.push("Use linking phrases such as “ina theannta sin”, “dar liom” and “mar shampla”.");if(weak.length)suggestions.push("Give extra practice to: "+weak.slice(0,3).map(x=>x.name).join(", ")+".");
+ const feedback='<div class="report-score">'+score+' / 120</div><p>Indicative practice score only — not an official SEC mark. It uses answer development, word variety, examples, reasons and linking phrases as rough signals.</p><div class="feedback-item">Cumas cumarsáide (communication): <strong>'+communication+' / 45</strong></div><div class="feedback-item">Stór Gaeilge (estimated language range): <strong>'+repertoire+' / 75</strong></div><div class="feedback-item">Answers recorded: '+all.length+' · Total words: '+totalWords+' · Average words per answer: '+avgWords+' · Topics covered: '+coverage+'</div>';
+ const suggestions=[];
+ if(avgWords<12)suggestions.push("Develop answers with more detail and complete sentences.");
+ if(reasons<all.length*.5)suggestions.push("Give reasons using phrases such as “mar gheall ar” and “toisc go”.");
+ if(examples<all.length*.3)suggestions.push("Include personal examples to support your answers.");
+ if(connectorTypes.size<3)suggestions.push("Vary your linking phrases, for example “ina theannta sin”, “dar liom” and “mar shampla”.");
+ if(weak.length)suggestions.push("Give extra practice to: "+weak.slice(0,3).map(x=>x.name).join(", ")+". The weakest topic is selected in Revision Mode.");
  const vocabExamples=[...new Set(all.flatMap(x=>vocabHints.filter(h=>x.answer.toLowerCase().includes(h[0])).map(h=>h[0]+" → "+h[1])))];
- document.getElementById("reportSummary").innerHTML=feedback;
- document.getElementById("reportDetails").innerHTML='<h3>What went well</h3><div class="feedback-item feedback-good">You completed '+coverage+' topic(s) and gave '+all.length+' recorded answer(s).</div><h3>Next steps</h3>'+suggestions.map(x=>'<div class="feedback-item feedback-work">'+escapeHtml(x)+'</div>').join("")+(vocabExamples.length?'<h3>Vocabulary alternatives</h3><div class="feedback-item">'+vocabExamples.map(escapeHtml).join(" · ")+'</div>':"")+'<p class="small">Grammar is not fully auto-corrected. Review the transcript with a teacher for accurate grammar and pronunciation feedback.</p>';
+ details.innerHTML='<h3>What went well</h3><div class="feedback-item feedback-good">You recorded '+all.length+' answer(s), with '+developed+' developed answer(s) of 18 words or more.</div><h3>Next steps</h3>'+suggestions.map(x=>'<div class="feedback-item feedback-work">'+escapeHtml(x)+'</div>').join("")+(vocabExamples.length?'<h3>Vocabulary alternatives</h3><div class="feedback-item">'+vocabExamples.map(escapeHtml).join(" · ")+'</div>':"")+'<p class="small">This transcript-based tool cannot reliably judge pronunciation, spoken fluency or grammatical accuracy. Word variety is only a rough vocabulary indicator. Ask your teacher to check grammar and speaking.</p>';
+ summary.innerHTML=feedback;
  document.getElementById("reportCard").hidden=false;
  saveHistory({date:new Date().toLocaleString(),score,topics:topicNames});
- window.lastReportText="Estimated score: "+score+"/120. Cumas: "+communication+"/45. Stór Gaeilge: "+repertoire+"/75. Topics: "+topicNames.join(", ")+". Suggestions: "+suggestions.join(" ");
+ window.lastReportText="Indicative practice score: "+score+"/120. Cumas cumarsáide: "+communication+"/45. Stór Gaeilge estimate: "+repertoire+"/75. Answers: "+all.length+". Words: "+totalWords+". Topics: "+topicNames.join(", ")+". Suggestions: "+suggestions.join(" ");
 }
 function downloadReport(){const blob=new Blob([window.lastReportText||"No report available."],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="irish-oral-feedback.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 
@@ -673,7 +895,7 @@ function restart(){
  stopListening();
  running=false;
  clearInterval(interval);interval=null;
- examMode="exam";askedQuestions=new Set();answerLog=[];lastQuestion="";
+ examMode="exam";askedQuestions=new Set();answerLog=[];lastQuestion="";adaptiveFollowups=new Set();
  document.getElementById("nextTopicButton").textContent="Next topic →";
  topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;savedAnswers={};
  const chosen=selectedTopicIndexes();
@@ -690,6 +912,7 @@ function restart(){
 }
 renderTopicChoices();
 populateRevision();renderHistory();
+populateSraithChoice();renderSraithTracker();showSraith();
 update();
 </script>
 <script>
@@ -707,5 +930,49 @@ window.WebReaderConfig = {
 };
 </script>
 <script src="https://webreader.abair.ie/script.js" async></script>
+<script>
+(function(){
+ const status=document.getElementById("connectionStatus");
+ const installButton=document.getElementById("installButton");
+ let installPrompt=null;
+ function updateConnection(){
+  if(!status)return;
+  status.textContent=navigator.onLine
+   ? "Online · after your first visit, the core practice pages can be available offline."
+   : "Offline · core questions and revision are available; the narrator, speech recognition and picture viewer need internet.";
+ }
+ window.addEventListener("online",updateConnection);
+ window.addEventListener("offline",updateConnection);
+ updateConnection();
+ if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{
+   navigator.serviceWorker.register("./sw.js",{scope:"./"})
+    .then(()=>{if(status&&navigator.onLine)status.textContent="Online · app files are saved for offline use after this visit.";})
+    .catch(()=>{if(status)status.textContent="Online · offline caching could not be enabled in this browser.";});
+  });
+ }
+ window.addEventListener("beforeinstallprompt",(event)=>{
+  event.preventDefault();
+  installPrompt=event;
+  if(installButton)installButton.hidden=false;
+ });
+ if(installButton){
+  installButton.addEventListener("click",async()=>{
+   if(!installPrompt)return;
+   installPrompt.prompt();
+   try{await installPrompt.userChoice;}catch(e){}
+   installPrompt=null;
+   installButton.hidden=true;
+  });
+ }
+ window.addEventListener("appinstalled",()=>{
+  if(installButton)installButton.hidden=true;
+  if(status)status.textContent="App installed on this device.";
+ });
+ window.addEventListener("pagehide",()=>{
+  if(typeof sraithPrepInterval!=="undefined"&&sraithPrepInterval)clearInterval(sraithPrepInterval);
+ });
+})();
+</script>
 </body>
 </html>
