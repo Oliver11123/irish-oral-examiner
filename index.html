@@ -101,11 +101,11 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 </div>
 
 <div class="card">
-<p class="small">YOUR SPOKEN ANSWER</p><textarea id="answer" placeholder="Speak in Irish or type your answer here..."></textarea><p class="small" id="micStatus" hidden>Microphone is off.</p>
+<p class="small">YOUR SPOKEN ANSWER</p><textarea id="answer" placeholder="Speak in Irish or type your answer here..."></textarea><p class="small" id="micStatus">Microphone is off.</p>
 <div class="controls">
 <button onclick="nextTopic()">Next topic →</button>
 </div>
-<p id="status" class="small" hidden>Ready to begin.</p>
+<p id="status" class="small">Ready to begin.</p>
 </div>
 <div class="card" id="reportCard" hidden>
 <div class="small">TORADH AN SCRÚDAITHE</div><h2>Examiner's feedback</h2>
@@ -355,8 +355,8 @@ let askedQuestions=new Set(), answerLog=[], currentPromptType="base", lastQuesti
 let examStartedAt=0, examMode="exam", currentRevisionTopic=0;
 const historyKey="gaeilgeOralExamHistoryV1";
 const vocabHints=[["an-mhaith","iontach"],["maith","sármhaith"],["dona","míshásúil"],["suimiúil","spéisiúil"],["tábhachtach","ríthábhachtach"],["go leor","neart"]];
-function loadHistory(){try{return JSON.parse(localStorage.getItem(historyKey)||"[]")}catch(e){return []}}
-function saveHistory(item){const h=loadHistory();h.unshift(item);localStorage.setItem(historyKey,JSON.stringify(h.slice(0,10)));renderHistory()}
+function loadHistory(){try{const h=JSON.parse(localStorage.getItem(historyKey)||"[]");return Array.isArray(h)?h:[]}catch(e){return []}}
+function saveHistory(item){try{const h=loadHistory();h.unshift(item);localStorage.setItem(historyKey,JSON.stringify(h.slice(0,10)));}catch(e){}renderHistory()}
 function renderHistory(){const h=loadHistory(),el=document.getElementById("historyList");if(!el)return;el.innerHTML=h.length?h.map(x=>'<div class="feedback-item">'+escapeHtml(x.date)+' · '+escapeHtml(x.score)+' / 120 · '+escapeHtml(x.topics.join(", "))+'</div>').join(""):"No completed attempts yet."}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function analyseAnswer(text){const words=(text.match(/[\p{L}’'-]+/gu)||[]), lower=text.toLowerCase();const connectors=["mar gheall ar","toisc go","cé go","dar liom","i mo thuairim","ar an gcéad dul síos","ina theannta sin","mar shampla","ar deireadh"];const used=connectors.filter(x=>lower.includes(x));const sentences=(text.match(/[.!?]/g)||[]).length;return {words:words.length,connectors:used,sentences,hasExample:/mar shampla|mar shampla féin|cuimhin liom/i.test(lower),hasReason:/mar gheall ar|toisc go|mar tá|mar bhí/i.test(lower)}}
@@ -364,7 +364,34 @@ function adaptQuestion(answer){const a=analyseAnswer(answer);const pool=[];if(a.
 function recordAnswer(){const answer=document.getElementById("answer").value.trim();if(answer){const item={topic:examTopics[topicIndex][0],question:examTopics[topicIndex][1][questionIndex],answer};const i=answerLog.findIndex(x=>x.topic===item.topic&&x.question===item.question);if(i>=0)answerLog[i]=item;else answerLog.push(item);}}
 function queueAdaptiveFollowup(){const answer=document.getElementById("answer").value.trim();if(!answer)return false;const follow=adaptQuestion(answer);if(askedQuestions.has(follow))return false;askedQuestions.add(follow);recordAnswer();examTopics[topicIndex][1].splice(questionIndex+1,0,follow);totalQuestions++;lastQuestion=follow;document.getElementById("adaptiveNote").textContent="Ceist leantach bunaithe ar do fhreagra.";return true;}
 function populateRevision(){const el=document.getElementById("revisionTopic");if(el)el.innerHTML=topics.map((t,i)=>'<option value="'+i+'">'+escapeHtml(t[0])+'</option>').join("")}
-function startRevision(){const n=Number(document.getElementById("revisionTopic").value);examTopics=[[topics[n][0],topics[n][1].slice()]];totalQuestions=examTopics[0][1].length;topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;savedAnswers={};askedQuestions=new Set();answerLog=[];askedQuestions=new Set();answerLog=[];running=false;examMode="revision";document.getElementById("reportCard").hidden=true;document.getElementById("status").textContent="Revision mode — take your time.";showQuestion();document.getElementById("progressText").textContent="Revision · "+examTopics[0][0];}
+function startRevision(){
+ const select=document.getElementById("revisionTopic");
+ const n=Number(select.value);
+ const status=document.getElementById("status");
+ if(!Number.isInteger(n)||!topics[n]){
+  status.hidden=false;
+  status.textContent="Please choose a topic to revise.";
+  return;
+ }
+ running=false;
+ clearInterval(interval);
+ interval=null;
+ if(window.speechSynthesis)window.speechSynthesis.cancel();
+ examMode="revision";
+ examTopics=[[topics[n][0],topics[n][1].slice()]];
+ totalQuestions=examTopics[0][1].length;
+ topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;
+ savedAnswers={};askedQuestions=new Set();answerLog=[];lastQuestion="";
+ document.getElementById("reportCard").hidden=true;
+ status.hidden=false;
+ status.textContent="Revision mode — take your time. Use Next question to practise and Back to revisit a question.";
+ document.getElementById("timer").textContent="OFF";
+ document.getElementById("topicTimer").textContent="OFF";
+ showQuestion();
+ document.getElementById("progressText").textContent="Revision · "+examTopics[0][0]+" · Question 1 of "+totalQuestions;
+ const question=document.getElementById("question");
+ if(question&&typeof question.scrollIntoView==="function")question.scrollIntoView({behavior:"smooth",block:"center"});
+}
 function answerKey(){return topicIndex+":"+questionIndex;}
 function saveCurrentAnswer(){savedAnswers[answerKey()]=document.getElementById("answer").value;}
 
@@ -387,7 +414,7 @@ function selectedTopicIndexes(){
 }
 function updateSelectedCount(){
  const n=selectedTopicIndexes().length;
- document.getElementById("selectedCount").textContent="("+n+" of "+examTopics.length+" selected)";
+ document.getElementById("selectedCount").textContent="("+n+" of "+topics.length+" selected)";
 }
 function selectAllTopics(){
  document.querySelectorAll("#topicChoices input").forEach(x=>x.checked=true);updateSelectedCount();
@@ -416,7 +443,7 @@ function update(){
 }
 
 function showQuestion(){
- if(window.WebReader)window.WebReader.stop();
+ if(window.WebReader&&typeof window.WebReader.stop==="function")window.WebReader.stop();
  document.getElementById("adaptiveNote").textContent="";
  document.getElementById("examinerAvatar").classList.remove("avatar-speaking");
  document.getElementById("topic").textContent=examTopics[topicIndex][0];
@@ -436,9 +463,18 @@ function questionNumber(){return examTopics.slice(0,topicIndex).reduce((n,t)=>n+
 
 function startExam(){
  if(running)return;
- examMode="exam";examStartedAt=Date.now();askedQuestions=new Set();answerLog=[];document.getElementById("reportCard").hidden=true;
  const chosen=selectedTopicIndexes();
- if(chosen.length===0){document.getElementById("status").textContent="Please select at least one topic.";return;}
+ const status=document.getElementById("status");
+ if(chosen.length===0){
+  status.hidden=false;
+  status.textContent="Please select at least one topic.";
+  return;
+ }
+ clearInterval(interval);
+ interval=null;
+ examMode="exam";examStartedAt=Date.now();askedQuestions=new Set();answerLog=[];lastQuestion="";
+ document.getElementById("reportCard").hidden=true;
+ status.hidden=false;
  examTopics=chosen.map(i=>[topics[i][0],topics[i][1].slice()]);
  totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
  topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;savedAnswers={};
@@ -475,8 +511,8 @@ function nextQuestion(){
 }
 
 function backQuestion(){
- if(!running)return;
- saveCurrentAnswer();
+ if(!running&&examMode!=="revision")return;
+ saveCurrentAnswer();recordAnswer();
  if(questionIndex>0){questionIndex--;}
  else if(topicIndex>0){topicIndex--;questionIndex=examTopics[topicIndex][1].length-1;}
  else return;
@@ -578,7 +614,9 @@ function startRecognitionSession(SR){
 }
 
 function finish(){
- saveCurrentAnswer();recordAnswer();running=false;clearInterval(interval);
+ saveCurrentAnswer();recordAnswer();running=false;clearInterval(interval);interval=null;
+ document.getElementById("status").hidden=false;
+ if(window.speechSynthesis)window.speechSynthesis.cancel();
  document.getElementById("question").textContent="Tá an scrúdú críochnaithe. Maith thú!";
  document.getElementById("status").textContent="Exam finished. Your feedback is below.";
  document.getElementById("bar").style.width="100%";
@@ -607,16 +645,19 @@ function downloadReport(){const blob=new Blob([window.lastReportText||"No report
 
 function restart(){
  running=false;
- clearInterval(interval);
+ clearInterval(interval);interval=null;
+ examMode="exam";askedQuestions=new Set();answerLog=[];lastQuestion="";
  topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;savedAnswers={};
  const chosen=selectedTopicIndexes();
- examTopics=chosen.length?chosen.map(i=>topics[i]):topics.slice();
+ examTopics=chosen.length?chosen.map(i=>[topics[i][0],topics[i][1].slice()]):topics.map(t=>[t[0],t[1].slice()]);
  totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
  const notes=document.getElementById("notes");if(notes)notes.value="";
  document.getElementById("answer").value="";
  document.getElementById("micStatus").textContent="Microphone is off.";
- document.getElementById("status").textContent="Ready to begin.";
+ document.getElementById("status").hidden=false;
+ document.getElementById("status").textContent="Ready to begin. Press Start exam when you are ready.";
  document.getElementById("question").textContent="Cuir tús leis an scrúdú.";
+ document.getElementById("reportCard").hidden=true;
  update();
  showQuestion();
 }
