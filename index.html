@@ -1108,6 +1108,8 @@ function finish(){
 function createReport(){
   const coverageResult=collectExamAnswers();
   const all=coverageResult.answers;
+ const responses=all.filter(x=>!x.creditedFrom);
+ const questionCount=new Set(all.map(x=>x.topic+"|"+x.question)).size;
  const summary=document.getElementById("reportSummary");
  const details=document.getElementById("reportDetails");
  if(!all.length){
@@ -1117,10 +1119,10 @@ function createReport(){
   window.lastReportText="No written answers were recorded; no score was estimated.";
   return;
  }
- const analyses=all.map(x=>analyseAnswer(x.answer));
+ const analyses=responses.map(x=>analyseAnswer(x.answer));
  const pastTense=analyses.filter(a=>a.past).length,futureTense=analyses.filter(a=>a.future).length,opinions=analyses.filter(a=>a.opinion).length;
  const totalWords=analyses.reduce((n,a)=>n+a.words,0);
- const uniqueWords=new Set(all.flatMap(x=>(x.answer.toLowerCase().match(/[\p{L}’'-]+/gu)||[])));
+ const uniqueWords=new Set(responses.flatMap(x=>(x.answer.toLowerCase().match(/[\p{L}’'-]+/gu)||[])));
  const developed=analyses.filter(a=>a.words>=18).length;
  const reasons=analyses.filter(a=>a.hasReason).length;
  const examples=analyses.filter(a=>a.hasExample).length;
@@ -1128,12 +1130,12 @@ function createReport(){
  const connectorTypes=new Set(analyses.flatMap(a=>a.connectors));
  const coverage=new Set(all.map(x=>x.topic)).size;
  const topicNames=[...new Set(all.map(x=>x.topic))];
- const avgWords=Math.round(totalWords/all.length);
+ const avgWords=Math.round(totalWords/Math.max(1,responses.length));
  const communication=Math.min(45,Math.round(
-  Math.min(1,developed/Math.max(1,all.length*.55))*10+
-  Math.min(1,reasons/Math.max(1,all.length*.5))*8+
-  Math.min(1,examples/Math.max(1,all.length*.3))*6+
-  Math.min(1,links/Math.max(1,all.length*.5))*6+
+  Math.min(1,developed/Math.max(1,analyses.length*.55))*10+
+  Math.min(1,reasons/Math.max(1,analyses.length*.5))*8+
+  Math.min(1,examples/Math.max(1,analyses.length*.3))*6+
+  Math.min(1,links/Math.max(1,analyses.length*.5))*6+
   Math.min(1,coverage/Math.max(1,examTopics.length))*5+
   Math.min(1,avgWords/22)*10
  ));
@@ -1142,7 +1144,7 @@ function createReport(){
   Math.min(1,connectorTypes.size/7)*15+
   Math.min(1,avgWords/22)*15+
   Math.min(1,totalWords/500)*10+
-  Math.min(1,analyses.filter(a=>a.words>=25).length/Math.max(1,all.length*.4))*10
+  Math.min(1,analyses.filter(a=>a.words>=25).length/Math.max(1,analyses.length*.4))*10
  ));
  const score=communication+repertoire;
  const weak=examTopics.map(topic=>({name:topic[0],words:all.filter(x=>x.topic===topic[0]).reduce((n,x)=>n+analyseAnswer(x.answer).words,0)})).sort((a,b)=>a.words-b.words);
@@ -1155,22 +1157,22 @@ function createReport(){
   return {name:topic[0],count:items.length,avg:Math.round(aa.reduce((n,a)=>n+a.words,0)/items.length),detail:aa.filter(a=>a.words>=18).length,reason:aa.filter(a=>a.hasReason).length,opinion:aa.filter(a=>a.opinion).length};
  });
  const topicHtml=topicBreakdown.map(t=>'<div class="feedback-item"><strong>'+escapeHtml(t.name)+'</strong> · '+(t.count?(t.count+' answer(s), average '+t.avg+' words; developed '+t.detail+'/'+t.count+', reasons '+t.reason+'/'+t.count+', opinions '+t.opinion+'/'+t.count):'Not practised yet')+'</div>').join("");
- const feedback='<div class="report-score">'+score+' / 120</div><p>Indicative practice estimate only — not an official SEC mark or a prediction of your grade. The sample oral script is used as a guide to developed responses: relevant detail, personal examples, reasons, opinions, varied linking phrases and movement between time frames. This app checks text clues, not Irish accuracy.</p><div class="feedback-item">Cumas cumarsáide (communication indicators): <strong>'+communication+' / 45</strong></div><div class="feedback-item">Stór Gaeilge (rough range indicators): <strong>'+repertoire+' / 75</strong></div><div class="feedback-item">Answers recorded: '+all.length+' · Total words: '+totalWords+' · Average words per answer: '+avgWords+' · Topics covered: '+coverage+' · Past-tense indicators: '+pastTense+' · Future-tense indicators: '+futureTense+' · Opinions expressed: '+opinions+'</div><h3>Topic-by-topic review</h3>'+topicHtml;
+ const feedback='<div class="report-score">'+score+' / 120</div><p>Indicative practice estimate only — not an official SEC mark or a prediction of your grade. The sample oral script is used as a guide to developed responses: relevant detail, personal examples, reasons, opinions, varied linking phrases and movement between time frames. This app checks text clues, not Irish accuracy.</p><div class="feedback-item">Cumas cumarsáide (communication indicators): <strong>'+communication+' / 45</strong></div><div class="feedback-item">Stór Gaeilge (rough range indicators): <strong>'+repertoire+' / 75</strong></div><div class="feedback-item">Written responses: '+responses.length+' · Questions covered (including relevant earlier details): '+questionCount+' · Total words: '+totalWords+' · Average words per response: '+avgWords+' · Topics covered: '+coverage+' · Past-tense indicators: '+pastTense+' · Future-tense indicators: '+futureTense+' · Opinions expressed: '+opinions+'</div><h3>Topic-by-topic review</h3>'+topicHtml;
  const suggestions=[];
  if(avgWords<12)suggestions.push("Develop answers with more detail and complete sentences.");
- if(reasons<all.length*.5)suggestions.push("Give reasons using phrases such as “mar gheall ar” and “toisc go”.");
- if(examples<all.length*.3)suggestions.push("Include personal examples to support your answers.");
+ if(reasons<analyses.length*.5)suggestions.push("Give reasons using phrases such as “mar gheall ar” and “toisc go”.");
+ if(examples<analyses.length*.3)suggestions.push("Include personal examples to support your answers.");
  if(connectorTypes.size<3)suggestions.push("Vary your linking phrases, for example “ina theannta sin”, “dar liom” and “mar shampla”.");
- if(pastTense+futureTense<Math.max(1,all.length*.35))suggestions.push("Practise moving naturally between past and future tenses where the question allows it.");
- if(opinions<all.length*.4)suggestions.push("Make your own viewpoint clear with phrases such as “dar liom”, “ceapaim” and “i mo thuairim”.");
+ if(pastTense+futureTense<Math.max(1,analyses.length*.35))suggestions.push("Practise moving naturally between past and future tenses where the question allows it.");
+ if(opinions<analyses.length*.4)suggestions.push("Make your own viewpoint clear with phrases such as “dar liom”, “ceapaim” and “i mo thuairim”.");
  if(weak.length)suggestions.push("Give extra practice to: "+weak.slice(0,3).map(x=>x.name).join(", ")+". The weakest topic is selected in Revision Mode.");
- const vocabExamples=[...new Set(all.flatMap(x=>vocabHints.filter(h=>x.answer.toLowerCase().includes(h[0])).map(h=>h[0]+" → "+h[1])))];
- details.innerHTML='<h3>What went well</h3><div class="feedback-item feedback-good">You recorded '+all.length+' answer(s), with '+developed+' developed answer(s) of 18 words or more. The sample script often supports a point with explanation, personal detail and links to other topics; use it as a model for depth, not as facts to copy.</div><h3>Next steps</h3>'+suggestions.map(x=>'<div class="feedback-item feedback-work">'+escapeHtml(x)+'</div>').join("")+(vocabExamples.length?'<h3>Vocabulary alternatives</h3><div class="feedback-item">'+vocabExamples.map(escapeHtml).join(" · ")+'</div>':"")+'<p class="small">Important limits: the app cannot reliably assess pronunciation, spoken fluency, grammatical accuracy, idiomatic correctness or whether a response fully answers the question. A long answer is not automatically a good answer. Ask a teacher to review grammar and spoken delivery.</p>';
+ const vocabExamples=[...new Set(responses.flatMap(x=>vocabHints.filter(h=>x.answer.toLowerCase().includes(h[0])).map(h=>h[0]+" → "+h[1])))];
+ details.innerHTML='<h3>What went well</h3><div class="feedback-item feedback-good">You recorded '+responses.length+' written response(s), covering '+questionCount+' question(s), with '+developed+' developed response(s) of 18 words or more. The sample script often supports a point with explanation, personal detail and links to other topics; use it as a model for depth, not as facts to copy.</div><h3>Next steps</h3>'+suggestions.map(x=>'<div class="feedback-item feedback-work">'+escapeHtml(x)+'</div>').join("")+(vocabExamples.length?'<h3>Vocabulary alternatives</h3><div class="feedback-item">'+vocabExamples.map(escapeHtml).join(" · ")+'</div>':"")+'<p class="small">Important limits: the app cannot reliably assess pronunciation, spoken fluency, grammatical accuracy, idiomatic correctness or whether a response fully answers the question. A long answer is not automatically a good answer. Ask a teacher to review grammar and spoken delivery.</p>';
  const creditedNote=coverageResult.credited.length?'<p class="feedback-item">Also credited from earlier answers: '+coverageResult.credited.map(x=>escapeHtml(x.question)).join(', ')+'.</p>':'';
   summary.innerHTML=feedback+creditedNote;
  document.getElementById("reportCard").hidden=false;
- saveHistory({date:new Date().toLocaleString(),score,topics:topicNames,answerCount:all.length,answers:all.map(x=>({topic:x.topic,question:x.question,answer:x.answer}))});
- window.lastReportText="Indicative practice score: "+score+"/120. Cumas cumarsáide: "+communication+"/45. Stór Gaeilge estimate: "+repertoire+"/75. Answers: "+all.length+". Words: "+totalWords+". Topics: "+topicNames.join(", ")+". Suggestions: "+suggestions.join(" ");
+ saveHistory({date:new Date().toLocaleString(),score,topics:topicNames,answerCount:responses.length,answers:all.map(x=>({topic:x.topic,question:x.question,answer:x.answer}))});
+ window.lastReportText="Indicative practice score: "+score+"/120. Cumas cumarsáide: "+communication+"/45. Stór Gaeilge estimate: "+repertoire+"/75. Written responses: "+responses.length+". Questions covered: "+questionCount+". Words: "+totalWords+". Topics: "+topicNames.join(", ")+". Suggestions: "+suggestions.join(" ");
 }
 function downloadReport(){const blob=new Blob([window.lastReportText||"No report available."],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="irish-oral-feedback.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 
