@@ -14,7 +14,7 @@
 <title>Scrúdú Béil Gaeilge</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding-bottom:calc(220px + env(safe-area-inset-bottom));background:#101b27;color:#f5f7fa;font-family:Arial,sans-serif}
+body{margin:0;padding-bottom:calc(24px + env(safe-area-inset-bottom));background:#101b27;color:#f5f7fa;font-family:Arial,sans-serif}
 header{padding:18px;text-align:center;background:#173d35}
 header h1{margin:0;font-size:23px}
 .mode-nav{display:flex;gap:6px;max-width:650px;margin:14px auto 0;padding:0 10px}
@@ -31,7 +31,7 @@ header h1{margin:0;font-size:23px}
 .sraith-note{width:100%;min-height:110px;padding:12px;border-radius:9px}
 @media(max-width:480px){.sraith-tracker{grid-template-columns:1fr}.mode-nav{gap:4px;padding:0 6px}.mode-nav button{font-size:12px;padding:10px 4px}main{padding:10px}.card{padding:15px}}
 .mode-section[hidden]{display:none}
-main{max-width:650px;margin:auto;padding:16px 16px calc(300px + env(safe-area-inset-bottom))}
+main{max-width:650px;margin:auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
 .card{background:#1d2b3a;border-radius:16px;padding:20px;margin:14px 0}
 .small{color:#b8c6d3;font-size:14px}
 #timer{font-size:30px;font-weight:bold;text-align:center}
@@ -519,10 +519,41 @@ const historyKey="gaeilgeOralExamHistoryV1";
 const vocabHints=[["an-mhaith","iontach"],["maith","sármhaith"],["dona","míshásúil"],["suimiúil","spéisiúil"],["tábhachtach","ríthábhachtach"],["go leor","neart"]];
 function loadHistory(){try{const h=JSON.parse(localStorage.getItem(historyKey)||"[]");return Array.isArray(h)?h:[]}catch(e){return []}}
 function saveHistory(item){try{const h=loadHistory();h.unshift(item);localStorage.setItem(historyKey,JSON.stringify(h.slice(0,10)));}catch(e){}renderHistory()}
-function renderHistory(){const h=loadHistory(),el=document.getElementById("historyList");if(!el)return;el.innerHTML=h.length?h.map(x=>'<div class="feedback-item">'+escapeHtml(x.date||"Attempt") +' · '+escapeHtml(x.score??"—")+' / 120 · '+escapeHtml(Array.isArray(x.topics)?x.topics.join(", "):"") +'</div>').join(""):"No completed attempts yet."}
+function renderHistory(){
+ const h=loadHistory(),el=document.getElementById("historyList");if(!el)return;
+ el.innerHTML=h.length?h.map(x=>'<details class="feedback-item"><summary>'+escapeHtml(x.date||"Attempt")+' · '+escapeHtml(x.score??"—")+' / 120 · '+escapeHtml(Array.isArray(x.topics)?x.topics.join(", "):"")+'</summary><p class="small">'+escapeHtml(x.answerCount||0)+' answers saved on this device.</p>'+(Array.isArray(x.answers)?x.answers.map(a=>'<p><strong>'+escapeHtml(a.topic)+': '+escapeHtml(a.question)+'</strong><br>'+escapeHtml(a.answer)+'</p>').join(""):"")+'</details>').join(""):"No completed attempts yet.";
+}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function analyseAnswer(text){const words=(text.match(/[\p{L}’'-]+/gu)||[]), lower=text.toLowerCase();const connectors=["mar gheall ar","toisc go","cé go","dar liom","i mo thuairim","ar an gcéad dul síos","ina theannta sin","mar shampla","ar deireadh"];const used=connectors.filter(x=>lower.includes(x));const sentences=(text.match(/[.!?]/g)||[]).length;return {words:words.length,connectors:used,sentences,hasExample:/mar shampla|mar shampla féin|cuimhin liom/i.test(lower),hasReason:/mar gheall ar|toisc go|mar tá|mar bhí/i.test(lower)}}
-function adaptQuestion(answer){const a=analyseAnswer(answer);const pool=[];if(a.words<8)pool.push("An bhféadfá tuilleadh eolais a thabhairt dom?");if(!a.hasReason)pool.push("Cén fáth a gceapann tú é sin?");if(!a.hasExample)pool.push("An bhféadfá sampla pearsanta a thabhairt dom?");if(!a.connectors.length)pool.push("An féidir leat do thuairim a mhíniú agus cúis a thabhairt dom?");pool.push("Cad iad na buntáistí agus na míbhuntáistí a bhaineann leis sin?","An bhfuil aon rud eile ba mhaith leat a rá faoin ábhar seo?");return pool.find(q=>!askedQuestions.has(q)&&q!==lastQuestion)||"An bhfuil aon rud eile ba mhaith leat a rá faoin ábhar seo?";}
+function analyseAnswer(text){
+ const words=(text.match(/[\\p{L}’'-]+/gu)||[]),lower=text.toLowerCase();
+ const connectors=["mar gheall ar","toisc go","cé go","dar liom","i mo thuairim","ar an gcéad dul síos","ina theannta sin","mar shampla","ar deireadh","ar an lámh eile","ní hamháin"];
+ const used=connectors.filter(x=>lower.includes(x));
+ return {words:words.length,unique:new Set(words.map(w=>w.toLowerCase())).size,connectors:used,
+ sentences:(text.match(/[.!?]/g)||[]).length,
+ hasExample:/mar shampla|cuimhin liom|lá amháin|anuraidh|an tseachtain seo caite/i.test(lower),
+ hasReason:/mar gheall ar|toisc go|mar tá|mar bhí|de bharr/i.test(lower),
+ past:/\\b(bhí|bhíomar|chuaigh|rinne|fuair|d’ith|d’imir|d’fhoghlaim)\\b/i.test(lower),
+ future:/\\b(beidh|rachaidh|déanfaidh|gheobhaidh|tabharfaidh|imeoidh|tosóidh|foghlaimeoidh)\\b/i.test(lower),
+ opinion:/dar liom|i mo thuairim|ceapaim|sílim|is dóigh liom/i.test(lower)};
+}
+function adaptQuestion(answer){
+ const a=analyseAnswer(answer),lower=answer.toLowerCase(),pool=[];
+ if(a.words<12)pool.push("An bhféadfá tuilleadh sonraí a thabhairt dom faoi sin?");
+ if(!a.hasReason)pool.push("Cén fáth a bhfuil sé sin tábhachtach duit?");
+ if(!a.hasExample)pool.push("An féidir leat sampla pearsanta a thabhairt dom?");
+ if(!a.opinion)pool.push("Cad é do thuairim féin faoin scéal sin?");
+ if(!a.past&&!a.future)pool.push("Ar tharla sé sin san am atá thart, nó an bhfuil plean agat don todhchaí?");
+ if(!a.connectors.length)pool.push("An féidir leat dhá phointe a nascadh agus do chúis a mhíniú?");
+ if(a.words>=12&&a.hasReason&&a.hasExample)pool.push("Cén tionchar a bhí aige sin ortsa nó ar dhaoine eile?");
+ if(/scoil|múinteoir|ábhar|scrúdú|staidéar|ardteist/i.test(lower))pool.push("Cad é an t-athrú is tábhachtaí ba cheart a dhéanamh ar an gcóras oideachais, dar leat?");
+ if(/spórt|peil|cluiche|foireann|traenáil/i.test(lower))pool.push("Cad iad na buntáistí a bhaineann le bheith páirteach i bhfoireann?");
+ if(/teaghlach|máthair|athair|deartháir|deirfiúr/i.test(lower))pool.push("Conas a théann do theaghlach i bhfeidhm ar do shaol laethúil?");
+ if(/gaeltacht|gaeilge|teanga/i.test(lower))pool.push("Cad is féidir a dhéanamh chun an Ghaeilge a chur chun cinn i measc daoine óga?");
+ if(/post|obair|airgead/i.test(lower))pool.push("Cad iad na scileanna a d'fhoghlaim tú ón taithí sin?");
+ if(/saoire|samhradh|taisteal/i.test(lower))pool.push("Dá mbeadh deis agat dul ar ais, cad a dhéanfá ar bhealach difriúil?");
+ pool.push("Cad iad na buntáistí agus na míbhuntáistí a bhaineann leis sin?","An bhfuil aon rud eile ba mhaith leat a rá faoin ábhar seo?");
+ return pool.find(q=>!askedQuestions.has(q)&&q!==lastQuestion)||"An bhfuil aon rud eile ba mhaith leat a rá faoin ábhar seo?";
+}
 function recordAnswer(){const answer=document.getElementById("answer").value.trim();if(answer){const item={topic:examTopics[topicIndex][0],question:examTopics[topicIndex][1][questionIndex],answer};const i=answerLog.findIndex(x=>x.topic===item.topic&&x.question===item.question);if(i>=0)answerLog[i]=item;else answerLog.push(item);}}
 function queueAdaptiveFollowup(){
  const answer=document.getElementById("answer").value.trim();
@@ -864,6 +895,7 @@ function createReport(){
   return;
  }
  const analyses=all.map(x=>analyseAnswer(x.answer));
+ const pastTense=analyses.filter(a=>a.past).length,futureTense=analyses.filter(a=>a.future).length,opinions=analyses.filter(a=>a.opinion).length;
  const totalWords=analyses.reduce((n,a)=>n+a.words,0);
  const uniqueWords=new Set(all.flatMap(x=>(x.answer.toLowerCase().match(/[\\p{L}’'-]+/gu)||[])));
  const developed=analyses.filter(a=>a.words>=18).length;
@@ -899,12 +931,14 @@ function createReport(){
  if(reasons<all.length*.5)suggestions.push("Give reasons using phrases such as “mar gheall ar” and “toisc go”.");
  if(examples<all.length*.3)suggestions.push("Include personal examples to support your answers.");
  if(connectorTypes.size<3)suggestions.push("Vary your linking phrases, for example “ina theannta sin”, “dar liom” and “mar shampla”.");
+ if(pastTense+futureTense<Math.max(1,all.length*.35))suggestions.push("Practise moving naturally between past and future tenses where the question allows it.");
+ if(opinions<all.length*.4)suggestions.push("Make your own viewpoint clear with phrases such as “dar liom”, “ceapaim” and “i mo thuairim”.");
  if(weak.length)suggestions.push("Give extra practice to: "+weak.slice(0,3).map(x=>x.name).join(", ")+". The weakest topic is selected in Revision Mode.");
  const vocabExamples=[...new Set(all.flatMap(x=>vocabHints.filter(h=>x.answer.toLowerCase().includes(h[0])).map(h=>h[0]+" → "+h[1])))];
  details.innerHTML='<h3>What went well</h3><div class="feedback-item feedback-good">You recorded '+all.length+' answer(s), with '+developed+' developed answer(s) of 18 words or more.</div><h3>Next steps</h3>'+suggestions.map(x=>'<div class="feedback-item feedback-work">'+escapeHtml(x)+'</div>').join("")+(vocabExamples.length?'<h3>Vocabulary alternatives</h3><div class="feedback-item">'+vocabExamples.map(escapeHtml).join(" · ")+'</div>':"")+'<p class="small">This transcript-based tool cannot reliably judge pronunciation, spoken fluency or grammatical accuracy. Word variety is only a rough vocabulary indicator. Ask your teacher to check grammar and speaking.</p>';
  summary.innerHTML=feedback;
  document.getElementById("reportCard").hidden=false;
- saveHistory({date:new Date().toLocaleString(),score,topics:topicNames});
+ saveHistory({date:new Date().toLocaleString(),score,topics:topicNames,answerCount:all.length,answers:all.map(x=>({topic:x.topic,question:x.question,answer:x.answer}))});
  window.lastReportText="Indicative practice score: "+score+"/120. Cumas cumarsáide: "+communication+"/45. Stór Gaeilge estimate: "+repertoire+"/75. Answers: "+all.length+". Words: "+totalWords+". Topics: "+topicNames.join(", ")+". Suggestions: "+suggestions.join(" ");
 }
 function downloadReport(){const blob=new Blob([window.lastReportText||"No report available."],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="irish-oral-feedback.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
