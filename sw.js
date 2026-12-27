@@ -1,4 +1,4 @@
-const CACHE_NAME = "gaeilge-oral-static-v1";
+const CACHE_NAME = "gaeilge-oral-static-v2";
 const APP_FILES = [
   "./",
   "./index.html",
