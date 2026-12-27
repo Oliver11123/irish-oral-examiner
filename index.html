@@ -1088,6 +1088,7 @@ function downloadReport(){const blob=new Blob([window.lastReportText||"No report
 
 
 function restart(){
+ document.getElementById("unsureButton").hidden=true;
  stopListening();
  running=false;
  clearInterval(interval);interval=null;
