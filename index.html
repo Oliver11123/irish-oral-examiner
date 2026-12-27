@@ -663,7 +663,7 @@ function renderRevisionDashboard(){
  const total=topics.length;
  const completed=topics.filter(t=>data[t[0]]&&data[t[0]].completed>0);
  const unsureTopics=topics.filter(t=>data[t[0]]&&Array.isArray(data[t[0]].unsureQuestions)&&data[t[0]].unsureQuestions.length>0);
- const done=completed.length,unsure=unsureTopics.length,notStarted=Math.max(0,total-done-unsure);
+ const unsure=unsureTopics.length,done=completed.filter(t=>!unsureTopics.some(u=>u[0]===t[0])).length,notStarted=Math.max(0,total-done-unsure);
  const rows=topics.map(t=>{
   const item=data[t[0]]||{};
   const count=Number(item.completed)||0;
