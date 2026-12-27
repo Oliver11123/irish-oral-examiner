@@ -801,9 +801,16 @@ function startRecognitionSession(SR){
   document.getElementById("answer").value=(finalTranscript+" "+interim).trim();
  };
  recognition.onerror=(e)=>{
-  document.getElementById("micStatus").textContent="Microphone issue: "+e.error+". You can turn the microphone off or check browser permission.";
-  if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture"){
-   listening=false;setMicButton();
+  const messages={
+   "not-allowed":"Microphone permission was denied. Allow microphone access for this site in your browser settings.",
+   "service-not-allowed":"This browser does not allow its speech service for this app. Try opening the website directly in Chrome.",
+   "audio-capture":"No microphone was detected. Check the phone's microphone permission and input.",
+   "network":"Speech recognition needs an internet connection in this browser. You can still type your answer.",
+   "not-supported":"Speech recognition is not supported here. Type your answer instead."
+  };
+  document.getElementById("micStatus").textContent=messages[e.error]||("Microphone issue: "+e.error+". You can type your answer instead.");
+  if(["not-allowed","service-not-allowed","audio-capture","network","not-supported"].includes(e.error)){
+   listening=false;clearTimeout(restartMicTimer);setMicButton();
   }
  };
  recognition.onend=()=>{
