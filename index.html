@@ -62,7 +62,7 @@ select{background:#fff;color:#111}
 #bar{height:100%;width:0;background:#55d69a}
 textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 .poem-image-wrap{margin-top:16px;text-align:center}.poem-image-wrap img{display:block;width:100%;max-height:520px;object-fit:contain;background:#fff;border-radius:12px}.poem-image-wrap p{margin-top:10px}
-.poem-text{white-space:pre-wrap;line-height:1.85;font-size:17px;background:#f7f5ef;color:#202020;padding:18px;border-radius:10px;overflow-wrap:anywhere}.poem-text{font-family:Georgia,serif}#poemTitle{margin-bottom:3px}.examiner-avatar{display:flex;align-items:center;gap:14px;margin:12px 0}.avatar-face{width:64px;height:64px;border-radius:50%;background:linear-gradient(145deg,#79d8ad,#286b56);display:grid;place-items:center;font-size:34px;border:3px solid #b5f0d1;flex-shrink:0}.avatar-speaking{animation:avatarPulse 1s infinite alternate}@keyframes avatarPulse{to{box-shadow:0 0 0 8px #55a87933}}.feedback-item{padding:10px;margin:8px 0;background:#172536;border-radius:9px}.feedback-good{border-left:4px solid #55a879}.feedback-work{border-left:4px solid #d6a64c}.report-score{font-size:30px;font-weight:bold;color:#77d6a5}.mini-tag{display:inline-block;padding:3px 7px;border-radius:6px;background:#405267;margin:3px;font-size:12px}.mode-section select{max-width:100%}#adaptiveNote{color:#b8d9c8;font-size:13px;min-height:18px}</style>
+.poem-text{white-space:pre-wrap;line-height:1.85;font-size:17px;background:#f7f5ef;color:#202020;padding:18px;border-radius:10px;overflow-wrap:anywhere}.poem-text{font-family:Georgia,serif}#poemTitle{margin-bottom:3px}.examiner-avatar{display:flex;align-items:center;gap:14px;margin:12px 0}.avatar-face{width:64px;height:64px;border-radius:50%;background:linear-gradient(145deg,#79d8ad,#286b56);display:grid;place-items:center;font-size:34px;border:3px solid #b5f0d1;flex-shrink:0}.avatar-speaking{animation:avatarPulse 1s infinite alternate}@keyframes avatarPulse{to{box-shadow:0 0 0 8px #55a87933}}.feedback-item{padding:10px;margin:8px 0;background:#172536;border-radius:9px}.feedback-good{border-left:4px solid #55a879}.feedback-work{border-left:4px solid #d6a64c}.report-score{font-size:30px;font-weight:bold;color:#77d6a5}.mini-tag{display:inline-block;padding:3px 7px;border-radius:6px;background:#405267;margin:3px;font-size:12px}.mode-section select{max-width:100%}.progress-dashboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.progress-stat{background:#172536;border-radius:10px;padding:12px;text-align:center}.progress-stat strong{display:block;font-size:23px;color:#77d6a5}.progress-stat span{font-size:12px;color:#b8c6d3}.trend-list{display:grid;gap:7px;margin-top:12px}.trend-row{display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;gap:8px;align-items:center;font-size:13px}.trend-track{height:9px;background:#405267;border-radius:8px;overflow:hidden}.trend-fill{height:100%;background:#55a879;border-radius:8px}.topic-progress-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #405267;font-size:13px}@media(max-width:380px){.progress-dashboard{grid-template-columns:1fr 1fr}.trend-row{grid-template-columns:90px 1fr auto}}#adaptiveNote{color:#b8d9c8;font-size:13px;min-height:18px}</style>
 </head>
 <body>
 <header>
@@ -138,7 +138,10 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <select id="revisionTopic"></select><button type="button" onclick="startRevision()">Start revision</button>
 </div>
 <div class="card">
-<div class="small">PROGRESS</div><h2>Previous attempts</h2><div id="historyList" class="small">No completed attempts yet.</div>
+<div class="small">PROGRESS</div><h2>Your progress</h2>
+<p class="small">Your practice history is stored only in this browser on this device.</p>
+<div id="progressDashboard" class="small">Complete an exam to start tracking your progress.</div>
+<h3>Previous attempts</h3><div id="historyList" class="small">No completed attempts yet.</div>
 </div>
 </section>
 <section id="poemSection" class="mode-section" hidden>
@@ -522,8 +525,25 @@ const vocabHints=[["an-mhaith","iontach"],["maith","sármhaith"],["dona","mísh�
 function loadHistory(){try{const h=JSON.parse(localStorage.getItem(historyKey)||"[]");return Array.isArray(h)?h:[]}catch(e){return []}}
 function saveHistory(item){try{const h=loadHistory();h.unshift(item);localStorage.setItem(historyKey,JSON.stringify(h.slice(0,10)));}catch(e){}renderHistory()}
 function renderHistory(){
- const h=loadHistory(),el=document.getElementById("historyList");if(!el)return;
- el.innerHTML=h.length?h.map(x=>'<details class="feedback-item"><summary>'+escapeHtml(x.date||"Attempt")+' · '+escapeHtml(x.score??"—")+' / 120 · '+escapeHtml(Array.isArray(x.topics)?x.topics.join(", "):"")+'</summary><p class="small">'+escapeHtml(x.answerCount||0)+' answers saved on this device.</p>'+(Array.isArray(x.answers)?x.answers.map(a=>'<p><strong>'+escapeHtml(a.topic)+': '+escapeHtml(a.question)+'</strong><br>'+escapeHtml(a.answer)+'</p>').join(""):"")+'</details>').join(""):"No completed attempts yet.";
+ const h=loadHistory(),el=document.getElementById("historyList");
+ if(el)el.innerHTML=h.length?h.map(x=>'<details class="feedback-item"><summary>'+escapeHtml(x.date||"Attempt")+' · '+escapeHtml(x.score??"—")+' / 120 · '+escapeHtml(Array.isArray(x.topics)?x.topics.join(", "):"")+'</summary><p class="small">'+escapeHtml(x.answerCount||0)+' answers saved on this device.</p>'+(Array.isArray(x.answers)?x.answers.map(a=>'<p><strong>'+escapeHtml(a.topic)+': '+escapeHtml(a.question)+'</strong><br>'+escapeHtml(a.answer)+'</p>').join(""):"")+'</details>').join(""):"No completed attempts yet.";
+ renderProgress(h);
+}
+function renderProgress(history){
+ const host=document.getElementById("progressDashboard");if(!host)return;
+ if(!history.length){host.textContent="Complete an exam to start tracking your progress.";return;}
+ const scores=history.map(x=>Number(x.score)).filter(Number.isFinite);
+ const best=scores.length?Math.max(...scores):0;
+ const average=scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):0;
+ const answered=history.reduce((n,x)=>n+(Number(x.answerCount)||0),0);
+ const topicCounts={};
+ history.forEach(x=>(Array.isArray(x.answers)?x.answers:[]).forEach(a=>{if(a&&a.topic)topicCounts[a.topic]=(topicCounts[a.topic]||0)+1;}));
+ const topics=Object.entries(topicCounts).sort((a,b)=>b[1]-a[1]);
+ const recent=history.slice(0,5).reverse();
+ const trend=recent.map((x,i)=>({label:"Attempt "+(history.length-recent.length+i+1),score:Number(x.score)})).filter(x=>Number.isFinite(x.score));
+ const bars=trend.map(x=>'<div class="trend-row"><span>'+x.label+'</span><div class="trend-track"><div class="trend-fill" style="width:'+Math.max(0,Math.min(100,x.score/120*100))+'%"></div></div><strong>'+x.score+'/120</strong></div>').join("");
+ const topicRows=topics.slice(0,6).map(x=>'<div class="topic-progress-row"><span>'+escapeHtml(x[0])+'</span><strong>'+x[1]+' answers</strong></div>').join("");
+ host.innerHTML='<div class="progress-dashboard"><div class="progress-stat"><strong>'+history.length+'</strong><span>Attempts</span></div><div class="progress-stat"><strong>'+(scores.length?best+'/120':'—')+'</strong><span>Best estimate</span></div><div class="progress-stat"><strong>'+answered+'</strong><span>Answers saved</span></div></div>'+(scores.length?'<p class="small">Average indicative score: <strong>'+average+'/120</strong>. These are practice estimates, not official marks.</p><h3>Recent score trend</h3><div class="trend-list">'+bars+'</div>':'<p class="small">No score data available yet.</p>')+(topicRows?'<h3>Most practised topics</h3>'+topicRows:'');
 }
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function analyseAnswer(text){
