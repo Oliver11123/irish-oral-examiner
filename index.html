@@ -473,55 +473,20 @@ function loadSraithPrepared(){
 function saveSraithPrepared(values){
  try{localStorage.setItem(sraithProgressKey,JSON.stringify(values));}catch(e){}
 }
-function updateSraithCount(){
- const host=document.getElementById("sraithTracker");
- const selected=host?Array.from(host.querySelectorAll("input:checked")):[];
- document.getElementById("sraithPreparedCount").textContent=selected.length+" of 10 prepared";
-}
-function renderSraithTracker(){
- const host=document.getElementById("sraithTracker");
- if(!host)return;
- host.innerHTML="";
- const prepared=new Set(loadSraithPrepared());
- sraithTitles.forEach((title,index)=>{
-  const label=document.createElement("label");label.className="sraith-option";
-  const box=document.createElement("input");box.type="checkbox";box.value=String(index);box.checked=prepared.has(index);
-  box.addEventListener("change",()=>{
-   const selected=Array.from(host.querySelectorAll("input:checked")).map(x=>Number(x.value));
-   const status=document.getElementById("sraithTrackerStatus");
-   if(selected.length>10){box.checked=false;status.textContent="You can prepare a maximum of 10 sequences.";updateSraithCount();return;}
-   saveSraithPrepared(selected);status.textContent="Your preparation choices are saved on this device.";
-   updateSraithCount();
-  });
-  const name=document.createElement("span");name.textContent=(index+1)+". "+title;
-  label.append(box,name);host.append(label);
- });
- updateSraithCount();
-}
-function populateSraithChoice(){
- const select=document.getElementById("sraithChoice");
- if(!select)return;
- select.innerHTML="";
- sraithTitles.forEach((title,index)=>{
-  const option=document.createElement("option");option.value=String(index);option.textContent=(index+1)+". "+title;select.append(option);
- });
-}
 function loadSraithNotes(){
- const select=document.getElementById("sraithChoice");
  const box=document.getElementById("sraithNotes");
  if(!box)return;
- const noteKey=select?select.value:"general";
+ const noteKey="general";
  try{
   const all=JSON.parse(localStorage.getItem(sraithNotesKey)||"{}");
   box.value=typeof all[noteKey]==="string"?all[noteKey]:"";
  }catch(e){box.value="";}
 }
 function saveSraithNotes(){
- const select=document.getElementById("sraithChoice");
  const box=document.getElementById("sraithNotes");
  const status=document.getElementById("sraithNotesStatus");
  if(!box||!status)return;
- const noteKey=select?select.value:"general";
+ const noteKey="general";
  try{
   const all=JSON.parse(localStorage.getItem(sraithNotesKey)||"{}");
   all[noteKey]=box.value;
@@ -529,27 +494,7 @@ function saveSraithNotes(){
   status.textContent="Sraith notes saved on this device.";
  }catch(e){status.textContent="Could not save notes in this browser. Check device storage settings.";}
 }
-function showSraith(){
- const select=document.getElementById("sraithChoice");
- if(!select){loadSraithNotes();return;}
- const index=Number(select.value);
- const page=index+2;
- const title=sraithTitles[index];
- const url="https://www.scribd.com/embeds/1059315479/content?start_page="+page+"&view_mode=scroll";
- document.getElementById("sraithViewer").src=url;
- document.getElementById("sraithViewerStatus").textContent="Showing page "+page+" for sequence "+(index+1)+": "+title+". If the viewer does not load, use the full-document link above.";
- document.getElementById("sraithSourceLink").href="https://www.scribd.com/document/1059315479/Sraithpictiu-r-2027";
- loadSraithNotes();
-}
-function chooseRandomSraith(){
- const prepared=loadSraithPrepared();
- const status=document.getElementById("sraithTrackerStatus");
- if(!prepared.length){status.textContent="Choose at least one sequence in your preparation list first.";return;}
- const index=prepared[Math.floor(Math.random()*prepared.length)];
- document.getElementById("sraithChoice").value=String(index);
- showSraith();
- document.getElementById("sraithViewer").scrollIntoView({behavior:"smooth",block:"start"});
-}
+function showSraith(){loadSraithNotes();}
 function resetSraithPrep(){
  clearInterval(sraithPrepInterval);sraithPrepInterval=null;sraithPrepRemaining=30;
  document.getElementById("sraithPrepTimer").textContent="00:30";
@@ -1201,7 +1146,7 @@ function restart(){
 }
 renderTopicChoices();
 populateRevision();renderHistory();
-populateSraithChoice();renderSraithTracker();showSraith();
+showSraith();
 renderPhraseOfDay();renderVocab();renderRevisionDashboard();
 showMode("info");
 update();
