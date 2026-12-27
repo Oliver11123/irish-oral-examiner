@@ -724,27 +724,30 @@ function nextTopic(){
 function speakQuestion(){
  const av=document.getElementById("examinerAvatar");
  const status=document.getElementById("status");
+ const question=document.getElementById("question").textContent.trim();
  av.classList.add("avatar-speaking");
- if(!navigator.onLine){
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
   av.classList.remove("avatar-speaking");
-  status.textContent="Tá glór ABAIR ar fáil nuair atá an gléas ar líne. Ní oibríonn an glór seo as líne faoi láthair.";
+  status.textContent="Ní thacaíonn an brabhsálaí seo le léamh os ard.";
   return;
  }
- if(window.WebReader&&typeof window.WebReader.play==="function"){
-  try{
-   if(typeof window.WebReader.stop==="function")window.WebReader.stop();
-   window.WebReader.play();
-   status.textContent="Tá an cheist á léamh ag glór Gaeilge ABAIR.";
-   window.WebReader.on("complete",()=>av.classList.remove("avatar-speaking"));
-   window.WebReader.on("error",()=>av.classList.remove("avatar-speaking"));
-  }catch(e){
-   av.classList.remove("avatar-speaking");
-   status.textContent="Níorbh fhéidir glór ABAIR a thosú. Seiceáil an nasc idirlín agus bain triail eile as.";
-  }
- }else{
+ const voices=window.speechSynthesis.getVoices();
+ const ga=voices.find(v=>v.lang&&/^ga([_-]|$)/i.test(v.lang));
+ if(!ga){
   av.classList.remove("avatar-speaking");
-  status.textContent="Tá ABAIR á lódáil fós. Fan nóiméad agus bain triail eile as.";
+  status.textContent="Níl guth Gaeilge ar fáil ar an ngléas seo. Seiceáil socruithe téacs-go-hurlabhra Android agus suiteáil guth Gaeilge más féidir.";
+  return;
  }
+ const utter=new SpeechSynthesisUtterance(question);
+ utter.lang=ga.lang||"ga-IE";
+ utter.voice=ga;
+ utter.rate=0.88;
+ utter.pitch=1;
+ utter.onend=()=>av.classList.remove("avatar-speaking");
+ utter.onerror=()=>{av.classList.remove("avatar-speaking");status.textContent="Níor éirigh leis an nguth Gaeilge tosú.";};
+ window.speechSynthesis.cancel();
+ window.speechSynthesis.speak(utter);
+ status.textContent="Ag úsáid an ghnáthghutha Gaeilge atá suiteáilte ar an ngléas.";
 }
 
 let listening=false;
@@ -945,7 +948,7 @@ window.WebReaderConfig = {
  disableTeanglann: true
 };
 </script>
-<script src="https://webreader.abair.ie/script.js" async></script>
+<script type="text/plain" data-disabled-src="https://webreader.abair.ie/script.js">/* ABAIR Web Reader is temporarily disabled; keep this reference for later reactivation. */</script>
 <script>
 (function(){
  const status=document.getElementById("connectionStatus");
