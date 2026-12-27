@@ -641,7 +641,6 @@ function collectExamAnswers(){
 function recordAnswer(){const answer=document.getElementById("answer").value.trim();if(answer){const item={topic:examTopics[topicIndex][0],question:examTopics[topicIndex][1][questionIndex],answer};const i=answerLog.findIndex(x=>x.topic===item.topic&&x.question===item.question);if(i>=0)answerLog[i]=item;else answerLog.push(item);}}
 function populateRevision(){const el=document.getElementById("revisionTopic");if(el)el.innerHTML=topics.map((t,i)=>'<option value="'+i+'">'+escapeHtml(t[0])+'</option>').join("")}
 function startRevision(){
- stopListening();
  const select=document.getElementById("revisionTopic");
  const n=Number(select.value);
  const status=document.getElementById("status");
@@ -650,6 +649,10 @@ function startRevision(){
   status.textContent="Please choose a topic to revise.";
   return;
  }
+ // Revision questions and answer controls live in the General Conversation section.
+ // Switch there before displaying the selected topic so the practice screen is visible.
+ showMode("general");
+ stopListening();
  running=false;
  clearInterval(interval);
  interval=null;
