@@ -155,6 +155,11 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <div id="vocabStatus" class="small" role="status"></div><div id="vocabList"></div>
 </div>
 <div class="card">
+<div class="small">REVISION PROGRESS</div><h2>Your revision dashboard</h2>
+<p class="small">Track the topics you have completed in revision mode. Progress is saved on this device.</p>
+<div id="revisionDashboard" class="small">Complete a revision topic to start tracking your progress.</div>
+</div>
+<div class="card">
 <div class="small">PROGRESS</div><h2>Your progress</h2>
 <p class="small">Your practice history is stored only in this browser on this device.</p>
 <div id="progressDashboard" class="small">Complete an exam to start tracking your progress.</div>
@@ -640,6 +645,45 @@ function collectExamAnswers(){
 }
 function recordAnswer(){const answer=document.getElementById("answer").value.trim();if(answer){const item={topic:examTopics[topicIndex][0],question:examTopics[topicIndex][1][questionIndex],answer};const i=answerLog.findIndex(x=>x.topic===item.topic&&x.question===item.question);if(i>=0)answerLog[i]=item;else answerLog.push(item);}}
 function populateRevision(){const el=document.getElementById("revisionTopic");if(el)el.innerHTML=topics.map((t,i)=>'<option value="'+i+'">'+escapeHtml(t[0])+'</option>').join("")}
+const revisionProgressKey="gaeilgeRevisionProgress2027";
+function loadRevisionProgress(){
+ try{
+  const data=JSON.parse(localStorage.getItem(revisionProgressKey)||"{}");
+  return data&&typeof data==="object"?data:{};
+ }catch(e){return {};}
+}
+function saveRevisionProgress(data){
+ try{localStorage.setItem(revisionProgressKey,JSON.stringify(data));}catch(e){}
+}
+function renderRevisionDashboard(){
+ const host=document.getElementById("revisionDashboard");if(!host)return;
+ const data=loadRevisionProgress();
+ const completed=topics.filter(t=>data[t[0]]&&data[t[0]].completed>0);
+ const total=topics.length,done=completed.length;
+ const rows=topics.map(t=>{
+  const item=data[t[0]]||{};
+  const count=Number(item.completed)||0;
+  const pct=count?100:0;
+  return '<div class="topic-progress-row"><span>'+escapeHtml(t[0])+'</span><strong>'+(count?'Completed · '+count+' time'+(count===1?'':'s'):'Not completed yet')+'</strong></div><div class="trend-track"><div class="trend-fill" style="width:'+pct+'%"></div></div>';
+ }).join("");
+ host.innerHTML='<div class="progress-dashboard"><div class="progress-stat"><strong>'+done+'/'+total+'</strong><span>Topics completed</span></div><div class="progress-stat"><strong>'+Object.values(data).reduce((n,x)=>n+(Number(x.completed)||0),0)+'</strong><span>Revision sessions</span></div><div class="progress-stat"><strong>'+Object.values(data).reduce((n,x)=>n+(Number(x.questions)||0),0)+'</strong><span>Questions practised</span></div></div><p class="small">'+(done?'You have completed revision for '+done+' of '+total+' topics.':'Your completed topics will appear here.')+'</p><h3>Topic progress</h3>'+rows;
+}
+function completeRevision(){
+ saveCurrentAnswer();recordAnswer();
+ const topic=examTopics[0][0],data=loadRevisionProgress(),old=data[topic]||{};
+ const answered=Object.values(savedAnswers).filter(v=>String(v||"").trim()).length;
+ data[topic]={completed:(Number(old.completed)||0)+1,questions:(Number(old.questions)||0)+totalQuestions,lastCompleted:new Date().toISOString(),lastAnswered:answered};
+ saveRevisionProgress(data);
+ running=false;clearInterval(interval);interval=null;stopListening();
+ if(window.speechSynthesis)window.speechSynthesis.cancel();
+ document.getElementById("question").textContent="Revision done! Maith thú!";
+ document.getElementById("status").hidden=false;
+ document.getElementById("status").textContent="You have finished all the revision questions for "+topic+". Your progress has been saved.";
+ document.getElementById("progressText").textContent="Revision completed · "+totalQuestions+" questions";
+ document.getElementById("bar").style.width="100%";
+ document.getElementById("answer").value="";
+ renderRevisionDashboard();
+}
 function startRevision(){
  const select=document.getElementById("revisionTopic");
  const n=Number(select.value);
@@ -785,7 +829,7 @@ function startExam(){
 function nextQuestion(){
  if(!running && examMode!=="revision")return;
  saveCurrentAnswer();
- if(examMode==="revision"){recordAnswer();if(questionIndex<examTopics[0][1].length-1){questionIndex++;showQuestion();}else{questionIndex=0;showQuestion();}return;}
+ if(examMode==="revision"){recordAnswer();if(questionIndex<examTopics[0][1].length-1){questionIndex++;showQuestion();}else{completeRevision();}return;}
  recordAnswer();
  if(questionIndex<examTopics[topicIndex][1].length-1){
  questionIndex++;
@@ -809,7 +853,7 @@ function backQuestion(){
 function nextTopic(){
  if(!running && examMode!=="revision")return;
  saveCurrentAnswer();
- if(examMode==="revision"){recordAnswer();questionIndex=0;showQuestion();return;}
+ if(examMode==="revision"){completeRevision();return;}
  recordAnswer();
  if(topicIndex<examTopics.length-1){
  topicIndex++;
@@ -1040,7 +1084,7 @@ function restart(){
 renderTopicChoices();
 populateRevision();renderHistory();
 populateSraithChoice();renderSraithTracker();showSraith();
-renderPhraseOfDay();renderVocab();
+renderPhraseOfDay();renderVocab();renderRevisionDashboard();
 update();
 </script>
 <script>
