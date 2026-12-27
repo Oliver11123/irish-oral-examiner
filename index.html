@@ -761,26 +761,24 @@ function speakQuestion(){
  av.classList.add("avatar-speaking");
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
   av.classList.remove("avatar-speaking");
-  status.textContent="Ní thacaíonn an brabhsálaí seo le léamh os ard.";
+  status.textContent="This browser cannot read text aloud. Try opening the site in Chrome.";
   return;
  }
- const voices=window.speechSynthesis.getVoices();
+ const synth=window.speechSynthesis;
+ const voices=synth.getVoices();
  const ga=voices.find(v=>v.lang&&/^ga([_-]|$)/i.test(v.lang));
- if(!ga){
-  av.classList.remove("avatar-speaking");
-  status.textContent="Níl guth Gaeilge ar fáil ar an ngléas seo. Seiceáil socruithe téacs-go-hurlabhra Android agus suiteáil guth Gaeilge más féidir.";
-  return;
- }
  const utter=new SpeechSynthesisUtterance(question);
- utter.lang=ga.lang||"ga-IE";
- utter.voice=ga;
+ utter.lang="ga-IE";
+ if(ga)utter.voice=ga;
  utter.rate=0.88;
  utter.pitch=1;
  utter.onend=()=>av.classList.remove("avatar-speaking");
- utter.onerror=()=>{av.classList.remove("avatar-speaking");status.textContent="Níor éirigh leis an nguth Gaeilge tosú.";};
- window.speechSynthesis.cancel();
- window.speechSynthesis.speak(utter);
- status.textContent="Ag úsáid an ghnáthghutha Gaeilge atá suiteáilte ar an ngléas.";
+ utter.onerror=()=>{av.classList.remove("avatar-speaking");status.textContent="The phone could not start its speech voice. Check Android text-to-speech settings.";};
+ synth.cancel();
+ synth.speak(utter);
+ status.textContent=ga
+  ?"Ag léamh na ceiste le guth Gaeilge."
+  :"Ag iarraidh Gaeilge a léamh leis an nguth réamhshocraithe ar do ghuthán. Seans nach mbeidh an fuaimniú foirfe.";
 }
 
 let listening=false;
