@@ -630,19 +630,20 @@ async function queueAdaptiveFollowup(){
  const baseQuestion=examTopics[topicIndex][1][questionIndex];
  const followupKey=topicIndex+":"+baseQuestion;
  if(adaptiveFollowups.has(followupKey))return false;
- let follow="";
+ let follow="",aiAnswered=false;
  const endpoint=getAiEndpoint();
  if(endpoint&&navigator.onLine){
   try{
    const previous=answerLog.filter(x=>x.topic===examTopics[topicIndex][0]).map(x=>x.question);
    const result=await callAi("/follow-up",{topic:examTopics[topicIndex][0],question:baseQuestion,answer,previousQuestions:previous});
+   aiAnswered=true;
    if(result.askFollowUp&&result.question)follow=String(result.question).trim();
    document.getElementById("aiConnectionStatus").textContent="AI examiner connected for this session.";
   }catch(error){
    document.getElementById("aiConnectionStatus").textContent="AI unavailable: "+error.message+" Using the built-in practice examiner instead.";
   }
  }
- if(!follow)follow=adaptQuestion(answer);
+ if(!aiAnswered)follow=adaptQuestion(answer);
  if(!follow||askedQuestions.has(follow))return false;
  return addAdaptiveQuestion(follow,baseQuestion);
 }
@@ -807,14 +808,6 @@ function nextQuestion(){
   if(nextButton){nextButton.disabled=false;nextButton.textContent="Next question →";}
  });
  return;
- /* synchronous navigation is handled above */
- if(questionIndex<examTopics[topicIndex][1].length-1){
- questionIndex++;
- topicElapsed=0;
- showQuestion();
- }else{
- nextTopic();
- }
 }
 
 function backQuestion(){
