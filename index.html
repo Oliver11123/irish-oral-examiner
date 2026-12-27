@@ -127,17 +127,9 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 </div>
 <p id="status" class="small">Ready to begin.</p>
 </div>
-<div class="card">
-<div class="small">OPTIONAL ONLINE AI EXAMINER</div><h2>Connect AI feedback</h2>
-<p class="small">The normal examiner works without this. When a parent or guardian has deployed the secure service, paste its Worker address here. Do not paste an API key.</p>
-<label for="aiEndpoint">Secure AI service address</label>
-<input id="aiEndpoint" type="url" inputmode="url" placeholder="https://your-worker.your-subdomain.workers.dev">
-<div class="controls"><button type="button" onclick="saveAiEndpoint()">Save AI address</button><button type="button" class="secondary" onclick="clearAiEndpoint()">Disconnect</button></div>
-<p id="aiConnectionStatus" class="small" role="status" aria-live="polite">AI is not connected. Offline and rule-based practice remain available.</p>
-</div>
 <div class="card" id="reportCard" hidden>
 <div class="small">TORADH AN SCRÚDAITHE</div><h2>Examiner's feedback</h2>
-<div id="reportSummary"></div><div id="reportDetails"></div><h3>AI examiner review</h3><div id="aiAssessment" class="feedback-item">AI review will appear here after the secure service is connected.</div>
+<div id="reportSummary"></div><div id="reportDetails"></div>
 <div class="controls"><button type="button" class="secondary" onclick="downloadReport()">Download feedback</button><button type="button" onclick="startRevision()">Practise weak areas</button></div>
 </div>
 <div class="card">
@@ -565,50 +557,14 @@ function adaptQuestion(answer){
  return pool.find(q=>!askedQuestions.has(q)&&q!==lastQuestion)||"An bhfuil aon rud eile ba mhaith leat a rá faoin ábhar seo?";
 }
 function recordAnswer(){const answer=document.getElementById("answer").value.trim();if(answer){const item={topic:examTopics[topicIndex][0],question:examTopics[topicIndex][1][questionIndex],answer};const i=answerLog.findIndex(x=>x.topic===item.topic&&x.question===item.question);if(i>=0)answerLog[i]=item;else answerLog.push(item);}}
-const aiEndpointKey="gaeilgeOralAiEndpointV1";
-let aiRequestBusy=false;
-function getAiEndpoint(){
- try{
-  const value=localStorage.getItem(aiEndpointKey)||"";
-  const url=new URL(value);
-  if(url.protocol!=="https:"||!url.hostname.endsWith(".workers.dev"))return "";
-  return url.origin;
- }catch(e){return "";}
-}
-function saveAiEndpoint(){
- const input=document.getElementById("aiEndpoint");
- const status=document.getElementById("aiConnectionStatus");
- try{
-  const url=new URL(input.value.trim());
-  if(url.protocol!=="https:"||!url.hostname.endsWith(".workers.dev")){
-   status.textContent="Please enter the HTTPS address of your deployed Cloudflare Worker.";
-   return;
-  }
-  localStorage.setItem(aiEndpointKey,url.origin);
-  input.value=url.origin;
-  status.textContent="AI service address saved on this device. It will be used for online follow-ups and final feedback.";
- }catch(e){status.textContent="Please enter a valid Worker address."; }
-}
-function clearAiEndpoint(){
- localStorage.removeItem(aiEndpointKey);
- document.getElementById("aiEndpoint").value="";
- document.getElementById("aiConnectionStatus").textContent="AI disconnected. Rule-based and offline practice remain available.";
-}
-async function callAi(path,payload){
- const endpoint=getAiEndpoint();
- if(!endpoint)throw new Error("AI is not connected.");
- const response=await fetch(endpoint+path,{
-  method:"POST",
-  headers:{"Content-Type":"application/json"},
-  body:JSON.stringify(payload)
- });
- const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data.error||"AI service request failed ("+response.status+").");
- return data;
-}
-function addAdaptiveQuestion(follow,baseQuestion){
+function queueAdaptiveFollowup(){
+ const answer=document.getElementById("answer").value.trim();
+ if(!answer)return false;
+ const baseQuestion=examTopics[topicIndex][1][questionIndex];
  const followupKey=topicIndex+":"+baseQuestion;
- if(adaptiveFollowups.has(followupKey)||askedQuestions.has(follow))return false;
+ if(adaptiveFollowups.has(followupKey))return false;
+ const follow=adaptQuestion(answer);
+ if(askedQuestions.has(follow))return false;
  askedQuestions.add(follow);
  adaptiveFollowups.add(followupKey);
  adaptiveFollowups.add(topicIndex+":"+follow);
@@ -623,29 +579,6 @@ function addAdaptiveQuestion(follow,baseQuestion){
  totalQuestions++;lastQuestion=follow;
  document.getElementById("adaptiveNote").textContent="Ceist leantach bunaithe ar do fhreagra.";
  return true;
-}
-async function queueAdaptiveFollowup(){
- const answer=document.getElementById("answer").value.trim();
- if(!answer)return false;
- const baseQuestion=examTopics[topicIndex][1][questionIndex];
- const followupKey=topicIndex+":"+baseQuestion;
- if(adaptiveFollowups.has(followupKey))return false;
- let follow="",aiAnswered=false;
- const endpoint=getAiEndpoint();
- if(endpoint&&navigator.onLine){
-  try{
-   const previous=answerLog.filter(x=>x.topic===examTopics[topicIndex][0]).map(x=>x.question);
-   const result=await callAi("/follow-up",{topic:examTopics[topicIndex][0],question:baseQuestion,answer,previousQuestions:previous});
-   aiAnswered=true;
-   if(result.askFollowUp&&result.question)follow=String(result.question).trim();
-   document.getElementById("aiConnectionStatus").textContent="AI examiner connected for this session.";
-  }catch(error){
-   document.getElementById("aiConnectionStatus").textContent="AI unavailable: "+error.message+" Using the built-in practice examiner instead.";
-  }
- }
- if(!aiAnswered)follow=adaptQuestion(answer);
- if(!follow||askedQuestions.has(follow))return false;
- return addAdaptiveQuestion(follow,baseQuestion);
 }
 function populateRevision(){const el=document.getElementById("revisionTopic");if(el)el.innerHTML=topics.map((t,i)=>'<option value="'+i+'">'+escapeHtml(t[0])+'</option>').join("")}
 function startRevision(){
@@ -787,27 +720,15 @@ function nextQuestion(){
  if(!running && examMode!=="revision")return;
  saveCurrentAnswer();
  if(examMode==="revision"){recordAnswer();if(questionIndex<examTopics[0][1].length-1){questionIndex++;showQuestion();}else{questionIndex=0;showQuestion();}return;}
- if(aiRequestBusy)return;
- aiRequestBusy=true;
- const nextButton=document.querySelector('button[onclick="nextQuestion()"]');
- if(nextButton){nextButton.disabled=true;nextButton.textContent="Checking answer…";}
- queueAdaptiveFollowup().then(hasFollowup=>{
-  if(hasFollowup){saveCurrentAnswer();questionIndex++;showQuestion();}
-  else{
-   recordAnswer();
-   if(questionIndex<examTopics[topicIndex][1].length-1){questionIndex++;topicElapsed=0;showQuestion();}
-   else nextTopic();
-  }
- }).catch(error=>{
-  console.error(error);
-  recordAnswer();
-  if(questionIndex<examTopics[topicIndex][1].length-1){questionIndex++;topicElapsed=0;showQuestion();}
-  else nextTopic();
- }).finally(()=>{
-  aiRequestBusy=false;
-  if(nextButton){nextButton.disabled=false;nextButton.textContent="Next question →";}
- });
- return;
+ if(queueAdaptiveFollowup()){saveCurrentAnswer();questionIndex++;showQuestion();return;}
+ recordAnswer();
+ if(questionIndex<examTopics[topicIndex][1].length-1){
+ questionIndex++;
+ topicElapsed=0;
+ showQuestion();
+ }else{
+ nextTopic();
+ }
 }
 
 function backQuestion(){
@@ -964,28 +885,6 @@ function finish(){
  document.getElementById("progressText").textContent="Completed "+totalQuestions+" questions.";
  if(examMode==="exam")createReport();
 }
-async function addAiAssessment(all){
- const host=document.getElementById("aiAssessment");
- if(!host)return;
- if(!getAiEndpoint()||!navigator.onLine){
-  host.innerHTML='<p class="small">AI assessment is not connected. The built-in practice report is shown above.</p>';
-  return;
- }
- host.innerHTML='<p class="small">The AI examiner is reviewing your answers…</p>';
- try{
-  const result=await callAi("/assessment",{answers:all});
-  const safeText=String(result.assessment||"").slice(0,12000);
-  if(!safeText)throw new Error("No assessment was returned.");
-  const pre=document.createElement("div");
-  pre.className="feedback-item";
-  pre.style.whiteSpace="pre-wrap";
-  pre.textContent=safeText;
-  host.replaceChildren(pre);
-  document.getElementById("aiConnectionStatus").textContent="AI assessment completed.";
- }catch(error){
-  host.textContent="AI assessment could not be completed: "+error.message+" Your built-in practice report is still available.";
- }
-}
 function createReport(){
  const all=answerLog.filter(x=>x.answer&&x.answer.trim());
  const summary=document.getElementById("reportSummary");
@@ -1048,7 +947,6 @@ function createReport(){
  details.innerHTML='<h3>What went well</h3><div class="feedback-item feedback-good">You recorded '+all.length+' answer(s), with '+developed+' developed answer(s) of 18 words or more. The sample script often supports a point with explanation, personal detail and links to other topics; use it as a model for depth, not as facts to copy.</div><h3>Next steps</h3>'+suggestions.map(x=>'<div class="feedback-item feedback-work">'+escapeHtml(x)+'</div>').join("")+(vocabExamples.length?'<h3>Vocabulary alternatives</h3><div class="feedback-item">'+vocabExamples.map(escapeHtml).join(" · ")+'</div>':"")+'<p class="small">Important limits: the app cannot reliably assess pronunciation, spoken fluency, grammatical accuracy, idiomatic correctness or whether a response fully answers the question. A long answer is not automatically a good answer. Ask a teacher to review grammar and spoken delivery.</p>';
  summary.innerHTML=feedback;
  document.getElementById("reportCard").hidden=false;
- addAiAssessment(all);
  saveHistory({date:new Date().toLocaleString(),score,topics:topicNames,answerCount:all.length,answers:all.map(x=>({topic:x.topic,question:x.question,answer:x.answer}))});
  window.lastReportText="Indicative practice score: "+score+"/120. Cumas cumarsáide: "+communication+"/45. Stór Gaeilge estimate: "+repertoire+"/75. Answers: "+all.length+". Words: "+totalWords+". Topics: "+topicNames.join(", ")+". Suggestions: "+suggestions.join(" ");
 }
@@ -1076,7 +974,6 @@ function restart(){
 }
 renderTopicChoices();
 populateRevision();renderHistory();
-const savedAiEndpoint=getAiEndpoint();if(savedAiEndpoint){document.getElementById("aiEndpoint").value=savedAiEndpoint;document.getElementById("aiConnectionStatus").textContent="Saved AI service address found. AI requests will run when online.";}
 populateSraithChoice();renderSraithTracker();showSraith();
 update();
 </script>
