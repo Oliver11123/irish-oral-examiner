@@ -14,7 +14,7 @@
 <title>Scrúdú Béil Gaeilge</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101b27;color:#f5f7fa;font-family:Arial,sans-serif}
+body{margin:0;padding-bottom:calc(220px + env(safe-area-inset-bottom));background:#101b27;color:#f5f7fa;font-family:Arial,sans-serif}
 header{padding:18px;text-align:center;background:#173d35}
 header h1{margin:0;font-size:23px}
 .mode-nav{display:flex;gap:6px;max-width:650px;margin:14px auto 0;padding:0 10px}
@@ -31,7 +31,7 @@ header h1{margin:0;font-size:23px}
 .sraith-note{width:100%;min-height:110px;padding:12px;border-radius:9px}
 @media(max-width:480px){.sraith-tracker{grid-template-columns:1fr}.mode-nav{gap:4px;padding:0 6px}.mode-nav button{font-size:12px;padding:10px 4px}main{padding:10px}.card{padding:15px}}
 .mode-section[hidden]{display:none}
-main{max-width:650px;margin:auto;padding:16px}
+main{max-width:650px;margin:auto;padding:16px 16px calc(300px + env(safe-area-inset-bottom))}
 .card{background:#1d2b3a;border-radius:16px;padding:20px;margin:14px 0}
 .small{color:#b8c6d3;font-size:14px}
 #timer{font-size:30px;font-weight:bold;text-align:center}
@@ -722,20 +722,40 @@ function nextTopic(){
 }
 
 function speakQuestion(){
- const av=document.getElementById("examinerAvatar");av.classList.add("avatar-speaking");
- if(window.speechSynthesis && window.SpeechSynthesisUtterance){const voices=speechSynthesis.getVoices();const ga=voices.find(v=>v.lang.toLowerCase().startsWith("ga"));if(ga){const utter=new SpeechSynthesisUtterance(document.getElementById("question").textContent);utter.lang="ga-IE";utter.voice=ga;utter.onend=()=>av.classList.remove("avatar-speaking");utter.onerror=()=>av.classList.remove("avatar-speaking");speechSynthesis.cancel();speechSynthesis.speak(utter);return;}}
+ const av=document.getElementById("examinerAvatar");
+ const status=document.getElementById("status");
+ const question=document.getElementById("question").textContent;
+ av.classList.add("avatar-speaking");
+ if(window.speechSynthesis && window.SpeechSynthesisUtterance){
+  const voices=window.speechSynthesis.getVoices();
+  const ga=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith("ga"));
+  if(ga){
+   const utter=new SpeechSynthesisUtterance(question);
+   utter.lang=ga.lang||"ga-IE";utter.voice=ga;
+   utter.onend=()=>av.classList.remove("avatar-speaking");
+   utter.onerror=()=>av.classList.remove("avatar-speaking");
+   window.speechSynthesis.cancel();window.speechSynthesis.speak(utter);
+   status.textContent=navigator.onLine?"Using the Irish voice installed on this device.":"Using the device's offline Irish voice.";
+   return;
+  }
+ }
+ if(!navigator.onLine){
+  av.classList.remove("avatar-speaking");
+  status.textContent="Offline reading needs an Irish voice installed on your phone. Check Android Settings > Text-to-speech output > Install voice data, if Irish is available.";
+  return;
+ }
  if(window.WebReader&&typeof window.WebReader.play==="function"){
   try{
    if(typeof window.WebReader.stop==="function")window.WebReader.stop();
    window.WebReader.play();
-   document.getElementById("status").textContent="Tá an cheist á léamh i nGaeilge ag ABAIR.";
+   status.textContent="Tá an cheist á léamh i nGaeilge ag ABAIR.";
   }catch(e){
    av.classList.remove("avatar-speaking");
-   document.getElementById("status").textContent="Níorbh fhéidir an guth a thosú. Bain triail eile as.";
+   status.textContent="Could not start ABAIR. Check your internet connection and try again.";
   }
  }else{
   av.classList.remove("avatar-speaking");
-  document.getElementById("status").textContent="Tá glór ABAIR fós á luchtú. Fan cúpla soicind agus bain triail eile as.";
+  status.textContent="ABAIR is still loading. Check your internet connection and try again.";
  }
 }
 
