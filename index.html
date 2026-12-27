@@ -644,7 +644,7 @@ function collectExamAnswers(){
   let matched=null;
   for(const source of evidence){
    const a=source.lower;let relevant=false;
-   if(/cén aois thú|aois atá tú/.test(q)) relevant=agePattern.test(a)&&/\b(?:bliana|bliain|aois|mé)\b/i.test(a);
+   if(/cén aois thú|aois atá tú/.test(q)) relevant=agePattern.test(a)&&(/\b(?:bliana|bliain|aois|mé)\b/i.test(a)||/cad is ainm duit/i.test(source.question));
    else if(/cad is ainm duit|ainm atá ort/.test(q)) relevant=namePattern.test(source.answer)||/\b(?:is ainm dom|ainm orm)\b/i.test(a);
    else if(/cá bhfuil tú i do chónaí|cén sórt ceantair/.test(q)) relevant=residencePattern.test(a);
    else if(/dáta breithe/.test(q)) relevant=birthdayPattern.test(a);
