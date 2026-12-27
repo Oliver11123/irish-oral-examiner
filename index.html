@@ -97,7 +97,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <input id="duration" type="range" min="0" max="60" step="1" value="10" oninput="updateDurationLabel()">
 <div class="duration-scale"><span>0 min · Unlimited</span><span>60 min · 1 hour</span></div>
 </div>
-<button onclick="startExam()">Start exam</button><button type="button" class="secondary" onclick="restart()">Restart exam</button>
+<button onclick="startExam()">Start exam</button><button type="button" class="secondary" onclick="startExamSimulation()">15-minute exam simulation</button><button type="button" class="secondary" onclick="restart()">Restart exam</button>
 </div>
 </div>
 
@@ -757,6 +757,11 @@ function showQuestion(){
 
 function questionNumber(){return examTopics.slice(0,topicIndex).reduce((n,t)=>n+t[1].length,0)+questionIndex;}
 
+function startExamSimulation(){
+ document.getElementById("duration").value="15";
+ updateDurationLabel();
+ startExam();
+}
 function startExam(){
  if(running)return;
  const chosen=selectedTopicIndexes();
