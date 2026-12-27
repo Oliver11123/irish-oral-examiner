@@ -62,7 +62,7 @@ select{background:#fff;color:#111}
 #bar{height:100%;width:0;background:#55d69a}
 textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 .poem-image-wrap{margin-top:16px;text-align:center}.poem-image-wrap img{display:block;width:100%;max-height:520px;object-fit:contain;background:#fff;border-radius:12px}.poem-image-wrap p{margin-top:10px}
-.poem-text{white-space:pre-wrap;line-height:1.85;font-size:17px;background:#f7f5ef;color:#202020;padding:18px;border-radius:10px;overflow-wrap:anywhere}.poem-text{font-family:Georgia,serif}#poemTitle{margin-bottom:3px}.examiner-avatar{display:flex;align-items:center;gap:14px;margin:12px 0}.avatar-face{width:64px;height:64px;border-radius:50%;background:linear-gradient(145deg,#79d8ad,#286b56);display:grid;place-items:center;font-size:34px;border:3px solid #b5f0d1;flex-shrink:0}.avatar-speaking{animation:avatarPulse 1s infinite alternate}@keyframes avatarPulse{to{box-shadow:0 0 0 8px #55a87933}}.feedback-item{padding:10px;margin:8px 0;background:#172536;border-radius:9px}.feedback-good{border-left:4px solid #55a879}.feedback-work{border-left:4px solid #d6a64c}.report-score{font-size:30px;font-weight:bold;color:#77d6a5}.mini-tag{display:inline-block;padding:3px 7px;border-radius:6px;background:#405267;margin:3px;font-size:12px}.mode-section select{max-width:100%}.progress-dashboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.progress-stat{background:#172536;border-radius:10px;padding:12px;text-align:center}.progress-stat strong{display:block;font-size:23px;color:#77d6a5}.progress-stat span{font-size:12px;color:#b8c6d3}.trend-list{display:grid;gap:7px;margin-top:12px}.trend-row{display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;gap:8px;align-items:center;font-size:13px}.trend-track{height:9px;background:#405267;border-radius:8px;overflow:hidden}.trend-fill{height:100%;background:#55a879;border-radius:8px}.topic-progress-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #405267;font-size:13px}@media(max-width:380px){.progress-dashboard{grid-template-columns:1fr 1fr}.trend-row{grid-template-columns:90px 1fr auto}}#adaptiveNote{color:#b8d9c8;font-size:13px;min-height:18px}</style>
+.poem-text{white-space:pre-wrap;line-height:1.85;font-size:17px;background:#f7f5ef;color:#202020;padding:18px;border-radius:10px;overflow-wrap:anywhere}.poem-text{font-family:Georgia,serif}#poemTitle{margin-bottom:3px}.examiner-avatar{display:flex;align-items:center;gap:14px;margin:12px 0}.avatar-face{width:64px;height:64px;border-radius:50%;background:linear-gradient(145deg,#79d8ad,#286b56);display:grid;place-items:center;font-size:34px;border:3px solid #b5f0d1;flex-shrink:0}.avatar-speaking{animation:avatarPulse 1s infinite alternate}@keyframes avatarPulse{to{box-shadow:0 0 0 8px #55a87933}}.feedback-item{padding:10px;margin:8px 0;background:#172536;border-radius:9px}.feedback-good{border-left:4px solid #55a879}.feedback-work{border-left:4px solid #d6a64c}.report-score{font-size:30px;font-weight:bold;color:#77d6a5}.mini-tag{display:inline-block;padding:3px 7px;border-radius:6px;background:#405267;margin:3px;font-size:12px}.mode-section select{max-width:100%}.progress-dashboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.progress-stat{background:#172536;border-radius:10px;padding:12px;text-align:center}.progress-stat strong{display:block;font-size:23px;color:#77d6a5}.progress-stat span{font-size:12px;color:#b8c6d3}.trend-list{display:grid;gap:7px;margin-top:12px}.trend-row{display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;gap:8px;align-items:center;font-size:13px}.trend-track{height:9px;background:#405267;border-radius:8px;overflow:hidden}.trend-fill{height:100%;background:#55a879;border-radius:8px}.topic-progress-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #405267;font-size:13px}@media(max-width:380px){.progress-dashboard{grid-template-columns:1fr 1fr}.trend-row{grid-template-columns:90px 1fr auto}}</style>
 </head>
 <body>
 <header>
@@ -114,7 +114,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <div class="card">
 <div class="small">EXAMINER</div>
 <div class="examiner-avatar"><div id="examinerAvatar" class="avatar-face" aria-hidden="true">🧑‍🏫</div><div><strong>Do scrúdaitheoir Gaeilge</strong><p class="small" style="margin:4px 0">Éist go cúramach leis an gceist.</p></div></div>
-<h2 id="question" lang="ga">Cuir tús leis an scrúdú.</h2><p id="adaptiveNote"></p>
+<h2 id="question" lang="ga">Cuir tús leis an scrúdú.</h2>
 <div class="controls">
 <button onclick="speakQuestion()">🔊 Hear question</button><button id="micButton" class="secondary" onclick="toggleListening()">🎙️ Turn microphone on</button>
 <button class="secondary" id="backQuestionButton" onclick="backQuestion()" disabled>← Back</button><button class="secondary" onclick="nextQuestion()">Next question →</button>
@@ -531,7 +531,6 @@ function buildQuestionBank(){
 
 let topicIndex=0, questionIndex=0;
 let elapsed=0, topicElapsed=0, running=false;
-let adaptiveFollowups=new Set();
 let examTopics=topics.slice();
 let totalQuestions=examTopics.reduce((n,t)=>n+t[1].length,0);
 let recognition=null;
@@ -628,48 +627,7 @@ function analyseAnswer(text){
  future:/\b(beidh|rachaidh|déanfaidh|gheobhaidh|tabharfaidh|imeoidh|tosóidh|foghlaimeoidh)\b/i.test(lower),
  opinion:/dar liom|i mo thuairim|ceapaim|sílim|is dóigh liom/i.test(lower)};
 }
-function adaptQuestion(answer){
- const a=analyseAnswer(answer),lower=answer.toLowerCase(),pool=[];
- if(a.words<12)pool.push("An bhféadfá tuilleadh sonraí a thabhairt dom faoi sin?");
- if(!a.hasReason)pool.push("Cén fáth a bhfuil sé sin tábhachtach duit?");
- if(!a.hasExample)pool.push("An féidir leat sampla pearsanta a thabhairt dom?");
- if(!a.opinion)pool.push("Cad é do thuairim féin faoin scéal sin?");
- if(!a.past&&!a.future)pool.push("Ar tharla sé sin san am atá thart, nó an bhfuil plean agat don todhchaí?");
- if(!a.connectors.length)pool.push("An féidir leat dhá phointe a nascadh agus do chúis a mhíniú?");
- if(a.words>=12&&a.hasReason&&a.hasExample)pool.push("Cén tionchar a bhí aige sin ortsa nó ar dhaoine eile?");
- if(/scoil|múinteoir|ábhar|scrúdú|staidéar|ardteist/i.test(lower))pool.push("Cad é an t-athrú is tábhachtaí ba cheart a dhéanamh ar an gcóras oideachais, dar leat?");
- if(/spórt|peil|cluiche|foireann|traenáil/i.test(lower))pool.push("Cad iad na buntáistí a bhaineann le bheith páirteach i bhfoireann?");
- if(/teaghlach|máthair|athair|deartháir|deirfiúr/i.test(lower))pool.push("Conas a théann do theaghlach i bhfeidhm ar do shaol laethúil?");
- if(/gaeltacht|gaeilge|teanga/i.test(lower))pool.push("Cad is féidir a dhéanamh chun an Ghaeilge a chur chun cinn i measc daoine óga?");
- if(/post|obair|airgead/i.test(lower))pool.push("Cad iad na scileanna a d'fhoghlaim tú ón taithí sin?");
- if(/saoire|samhradh|taisteal/i.test(lower))pool.push("Dá mbeadh deis agat dul ar ais, cad a dhéanfá ar bhealach difriúil?");
- pool.push("Cad iad na buntáistí agus na míbhuntáistí a bhaineann leis sin?","An bhfuil aon rud eile ba mhaith leat a rá faoin ábhar seo?");
- return pool.find(q=>!askedQuestions.has(q)&&q!==lastQuestion)||"An bhfuil aon rud eile ba mhaith leat a rá faoin ábhar seo?";
-}
 function recordAnswer(){const answer=document.getElementById("answer").value.trim();if(answer){const item={topic:examTopics[topicIndex][0],question:examTopics[topicIndex][1][questionIndex],answer};const i=answerLog.findIndex(x=>x.topic===item.topic&&x.question===item.question);if(i>=0)answerLog[i]=item;else answerLog.push(item);}}
-function queueAdaptiveFollowup(){
- const answer=document.getElementById("answer").value.trim();
- if(!answer)return false;
- const baseQuestion=examTopics[topicIndex][1][questionIndex];
- const followupKey=topicIndex+":"+baseQuestion;
- if(adaptiveFollowups.has(followupKey))return false;
- const follow=adaptQuestion(answer);
- if(askedQuestions.has(follow))return false;
- askedQuestions.add(follow);
- adaptiveFollowups.add(followupKey);
- adaptiveFollowups.add(topicIndex+":"+follow);
- recordAnswer();
- const questions=examTopics[topicIndex][1];
- for(let i=questions.length-1;i>questionIndex;i--){
-  const oldKey=topicIndex+":"+i,newKey=topicIndex+":"+(i+1);
-  if(Object.prototype.hasOwnProperty.call(savedAnswers,oldKey))savedAnswers[newKey]=savedAnswers[oldKey];
-  delete savedAnswers[oldKey];
- }
- questions.splice(questionIndex+1,0,follow);
- totalQuestions++;lastQuestion=follow;
- document.getElementById("adaptiveNote").textContent="Ceist leantach bunaithe ar do fhreagra.";
- return true;
-}
 function populateRevision(){const el=document.getElementById("revisionTopic");if(el)el.innerHTML=topics.map((t,i)=>'<option value="'+i+'">'+escapeHtml(t[0])+'</option>').join("")}
 function startRevision(){
  stopListening();
@@ -689,7 +647,7 @@ function startRevision(){
  examTopics=[[topics[n][0],topics[n][1].slice()]];
  totalQuestions=examTopics[0][1].length;
  topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;
- savedAnswers={};askedQuestions=new Set();answerLog=[];lastQuestion="";adaptiveFollowups=new Set();
+ savedAnswers={};askedQuestions=new Set();answerLog=[];lastQuestion="";
  document.getElementById("reportCard").hidden=true;
  status.hidden=false;
  status.textContent="Revision mode — take your time. Use Next question to practise and Back to revisit a question.";
@@ -753,7 +711,6 @@ function update(){
 
 function showQuestion(){
  try{if(window.WebReader&&typeof window.WebReader.stop==="function")window.WebReader.stop();}catch(e){}
- document.getElementById("adaptiveNote").textContent="";
  document.getElementById("examinerAvatar").classList.remove("avatar-speaking");
  document.getElementById("topic").textContent=examTopics[topicIndex][0];
  document.getElementById("question").textContent=
@@ -787,7 +744,7 @@ function startExam(){
  clearInterval(interval);
  interval=null;
  stopListening();
- examMode="exam";examStartedAt=Date.now();askedQuestions=new Set();answerLog=[];lastQuestion="";adaptiveFollowups=new Set();
+ examMode="exam";examStartedAt=Date.now();askedQuestions=new Set();answerLog=[];lastQuestion="";
  document.getElementById("nextTopicButton").textContent="Next topic →";
  document.getElementById("reportCard").hidden=true;
  status.hidden=false;
@@ -815,7 +772,6 @@ function nextQuestion(){
  if(!running && examMode!=="revision")return;
  saveCurrentAnswer();
  if(examMode==="revision"){recordAnswer();if(questionIndex<examTopics[0][1].length-1){questionIndex++;showQuestion();}else{questionIndex=0;showQuestion();}return;}
- if(queueAdaptiveFollowup()){saveCurrentAnswer();questionIndex++;showQuestion();return;}
  recordAnswer();
  if(questionIndex<examTopics[topicIndex][1].length-1){
  questionIndex++;
@@ -1050,7 +1006,7 @@ function restart(){
  stopListening();
  running=false;
  clearInterval(interval);interval=null;
- examMode="exam";askedQuestions=new Set();answerLog=[];lastQuestion="";adaptiveFollowups=new Set();
+ examMode="exam";askedQuestions=new Set();answerLog=[];lastQuestion="";
  document.getElementById("nextTopicButton").textContent="Next topic →";
  topicIndex=0;questionIndex=0;elapsed=0;topicElapsed=0;savedAnswers={};
  const chosen=selectedTopicIndexes();
