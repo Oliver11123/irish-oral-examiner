@@ -724,38 +724,26 @@ function nextTopic(){
 function speakQuestion(){
  const av=document.getElementById("examinerAvatar");
  const status=document.getElementById("status");
- const question=document.getElementById("question").textContent;
  av.classList.add("avatar-speaking");
- if(window.speechSynthesis && window.SpeechSynthesisUtterance){
-  const voices=window.speechSynthesis.getVoices();
-  const ga=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith("ga"));
-  if(ga){
-   const utter=new SpeechSynthesisUtterance(question);
-   utter.lang=ga.lang||"ga-IE";utter.voice=ga;
-   utter.onend=()=>av.classList.remove("avatar-speaking");
-   utter.onerror=()=>av.classList.remove("avatar-speaking");
-   window.speechSynthesis.cancel();window.speechSynthesis.speak(utter);
-   status.textContent=navigator.onLine?"Using the Irish voice installed on this device.":"Using the device's offline Irish voice.";
-   return;
-  }
- }
  if(!navigator.onLine){
   av.classList.remove("avatar-speaking");
-  status.textContent="Offline reading needs an Irish voice installed on your phone. Check Android Settings > Text-to-speech output > Install voice data, if Irish is available.";
+  status.textContent="Tá glór ABAIR ar fáil nuair atá an gléas ar líne. Ní oibríonn an glór seo as líne faoi láthair.";
   return;
  }
  if(window.WebReader&&typeof window.WebReader.play==="function"){
   try{
    if(typeof window.WebReader.stop==="function")window.WebReader.stop();
    window.WebReader.play();
-   status.textContent="Tá an cheist á léamh i nGaeilge ag ABAIR.";
+   status.textContent="Tá an cheist á léamh ag glór Gaeilge ABAIR.";
+   window.WebReader.on("complete",()=>av.classList.remove("avatar-speaking"));
+   window.WebReader.on("error",()=>av.classList.remove("avatar-speaking"));
   }catch(e){
    av.classList.remove("avatar-speaking");
-   status.textContent="Could not start ABAIR. Check your internet connection and try again.";
+   status.textContent="Níorbh fhéidir glór ABAIR a thosú. Seiceáil an nasc idirlín agus bain triail eile as.";
   }
  }else{
   av.classList.remove("avatar-speaking");
-  status.textContent="ABAIR is still loading. Check your internet connection and try again.";
+  status.textContent="Tá ABAIR á lódáil fós. Fan nóiméad agus bain triail eile as.";
  }
 }
 
