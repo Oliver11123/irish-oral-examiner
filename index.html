@@ -138,6 +138,20 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <select id="revisionTopic"></select><button type="button" onclick="startRevision()">Start revision</button>
 </div>
 <div class="card">
+<div class="small">GAEILGE GACH LÁ</div><h2>Irish phrase of the day</h2>
+<div id="phraseOfDay" class="feedback-item" lang="ga">Loading phrase…</div>
+<div class="controls"><button type="button" onclick="savePhraseOfDay()">Save phrase</button></div>
+<p class="small" id="phraseSaveStatus" role="status"></p>
+</div>
+<div class="card">
+<div class="small">VOCABULARY BUILDER</div><h2>My saved phrases</h2>
+<p class="small">Save useful Irish expressions here and revise them later. These are stored on this device.</p>
+<label for="vocabIrish">Irish phrase</label><textarea id="vocabIrish" lang="ga" placeholder="Scríobh frása Gaeilge…"></textarea>
+<label for="vocabMeaning">English meaning</label><input id="vocabMeaning" type="text" placeholder="English meaning" style="width:100%;padding:12px;border-radius:9px;margin:6px 0">
+<div class="controls"><button type="button" onclick="addVocabPhrase()">Save phrase</button><button type="button" class="secondary" onclick="showNextVocab()">Revise saved phrases</button></div>
+<div id="vocabStatus" class="small" role="status"></div><div id="vocabList"></div>
+</div>
+<div class="card">
 <div class="small">PROGRESS</div><h2>Your progress</h2>
 <p class="small">Your practice history is stored only in this browser on this device.</p>
 <div id="progressDashboard" class="small">Complete an exam to start tracking your progress.</div>
@@ -522,6 +536,49 @@ let askedQuestions=new Set(), answerLog=[], currentPromptType="base", lastQuesti
 let examStartedAt=0, examMode="exam", currentRevisionTopic=0;
 const historyKey="gaeilgeOralExamHistoryV1";
 const vocabHints=[["an-mhaith","iontach"],["maith","sármhaith"],["dona","míshásúil"],["suimiúil","spéisiúil"],["tábhachtach","ríthábhachtach"],["go leor","neart"]];
+const dailyPhrases=[
+ ["Dar liom, is fiú go mór é.","In my opinion, it is very worthwhile.","Useful for giving an opinion."],
+ ["Tá buntáistí agus míbhuntáistí ag baint leis.","There are advantages and disadvantages to it.","Useful for balanced answers."],
+ ["Is é an rud is mó a thaitníonn liom ná…","The thing I like most is…","Useful for personal preferences."],
+ ["Cuireann sé go mór le mo shaol.","It adds greatly to my life.","Useful for explaining importance."],
+ ["Tá súil agam go mbeidh deis agam…","I hope I will have the opportunity to…","Useful for future plans."],
+ ["Nuair a bhí mé níos óige…","When I was younger…","Useful for talking about the past."],
+ ["Ar an iomlán, bhí an taithí sin thar barr.","Overall, that experience was excellent.","Useful for summarising an experience."],
+ ["Ní aontaím leis sin mar…","I do not agree with that because…","Useful for expressing disagreement."]
+];
+const vocabKey="gaeilgeSavedVocabularyV1";
+function phraseForToday(){const day=Math.floor(Date.now()/86400000);return dailyPhrases[((day%dailyPhrases.length)+dailyPhrases.length)%dailyPhrases.length];}
+function renderPhraseOfDay(){
+ const p=phraseForToday(),host=document.getElementById("phraseOfDay");if(!host)return;
+ host.innerHTML='<strong>'+escapeHtml(p[0])+'</strong><p>'+escapeHtml(p[1])+'</p><p class="small">'+escapeHtml(p[2])+'</p>';
+}
+function loadVocab(){try{const v=JSON.parse(localStorage.getItem(vocabKey)||"[]");return Array.isArray(v)?v.filter(x=>x&&typeof x.irish==="string"&&typeof x.meaning==="string"):[]}catch(e){return []}}
+function saveVocab(items){try{localStorage.setItem(vocabKey,JSON.stringify(items.slice(0,200)));return true}catch(e){return false}}
+function addVocabPhrase(irish,meaning){
+ const phrase=(irish??document.getElementById("vocabIrish").value).trim();
+ const translation=(meaning??document.getElementById("vocabMeaning").value).trim();
+ const status=document.getElementById("vocabStatus");
+ if(!phrase||!translation){status.textContent="Add both the Irish phrase and its English meaning.";return;}
+ const items=loadVocab();
+ if(items.some(x=>x.irish.toLowerCase()===phrase.toLowerCase())){status.textContent="That phrase is already saved.";return;}
+ items.unshift({irish:phrase,meaning:translation});
+ if(!saveVocab(items)){status.textContent="Could not save. Check available device storage.";return;}
+ document.getElementById("vocabIrish").value="";document.getElementById("vocabMeaning").value="";
+ status.textContent="Phrase saved on this device.";renderVocab();
+}
+function savePhraseOfDay(){const p=phraseForToday();addVocabPhrase(p[0],p[1]);}
+function renderVocab(){
+ const host=document.getElementById("vocabList");if(!host)return;
+ const items=loadVocab();
+ host.innerHTML=items.length?items.map((x,i)=>'<details class="feedback-item"><summary>'+escapeHtml(x.irish)+'</summary><p>'+escapeHtml(x.meaning)+'</p><button type="button" class="secondary" onclick="deleteVocabPhrase('+i+')">Remove</button></details>').join(""):'<p class="small">No saved phrases yet.</p>';
+}
+function deleteVocabPhrase(index){const items=loadVocab();if(index<0||index>=items.length)return;items.splice(index,1);saveVocab(items);renderVocab();}
+function showNextVocab(){
+ const items=loadVocab(),host=document.getElementById("vocabStatus");
+ if(!items.length){host.textContent="Save some phrases first.";return;}
+ const index=Math.floor(Math.random()*items.length),item=items[index];
+ host.innerHTML='<strong>Try translating:</strong><p lang="ga">'+escapeHtml(item.irish)+'</p><details class="feedback-item"><summary>Show English meaning</summary>'+escapeHtml(item.meaning)+'</details>';
+}
 function loadHistory(){try{const h=JSON.parse(localStorage.getItem(historyKey)||"[]");return Array.isArray(h)?h:[]}catch(e){return []}}
 function saveHistory(item){try{const h=loadHistory();h.unshift(item);localStorage.setItem(historyKey,JSON.stringify(h.slice(0,10)));}catch(e){}renderHistory()}
 function renderHistory(){
@@ -993,6 +1050,7 @@ function restart(){
 renderTopicChoices();
 populateRevision();renderHistory();
 populateSraithChoice();renderSraithTracker();showSraith();
+renderPhraseOfDay();renderVocab();
 update();
 </script>
 <script>
