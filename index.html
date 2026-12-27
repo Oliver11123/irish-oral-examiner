@@ -660,28 +660,32 @@ function saveRevisionProgress(data){
 function renderRevisionDashboard(){
  const host=document.getElementById("revisionDashboard");if(!host)return;
  const data=loadRevisionProgress();
- const total=topics.length||1;
- const statusByTopic=topics.map(t=>{
+ let totalQuestionsAll=0,knownQuestions=0,unsureQuestions=0,notStartedQuestions=0;
+ const rows=topics.map(t=>{
   const item=data[t[0]]||{};
+  const questionList=Array.isArray(t[1])?t[1]:[];
+  const topicQuestionCount=questionList.length;
   const unsureList=Array.isArray(item.unsureQuestions)?item.unsureQuestions:[];
-  const isUnsure=unsureList.length>0;
-  const isDone=!isUnsure&&(Number(item.completed)||0)>0;
-  return {topic:t[0],item,unsureList,isUnsure,isDone};
- });
- const done=statusByTopic.filter(x=>x.isDone).length;
- const unsure=statusByTopic.filter(x=>x.isUnsure).length;
- const notStarted=Math.max(0,total-done-unsure);
- const doneAngle=done/total*360;
- const unsureAngle=(done+unsure)/total*360;
- const progressPct=Math.round((done+unsure)/total*100);
- const rows=statusByTopic.map(x=>{
-  const count=Number(x.item.completed)||0;
-  const status=x.isUnsure?'I don’t know · '+x.unsureList.length+' question'+(x.unsureList.length===1?'':'s'):(count?'Completed · '+count+' time'+(count===1?'':'s'):'Not completed yet');
-  const fill=x.isUnsure?'unsure-progress-fill':'trend-fill';
-  return '<div class="topic-progress-row"><span>'+escapeHtml(x.topic)+'</span><strong style="'+(x.isUnsure?'color:#e69a36':'')+'">'+status+'</strong></div><div class="trend-track"><div class="'+fill+'" style="width:'+(x.isDone||x.isUnsure?100:0)+'%"></div></div>';
+  const hasCompleted=(Number(item.completed)||0)>0;
+  const unsureCount=hasCompleted?new Set(unsureList).size:0;
+  const safeUnsure=Math.min(topicQuestionCount,unsureCount);
+  const knownCount=hasCompleted?Math.max(0,topicQuestionCount-safeUnsure):0;
+  const notStartedCount=hasCompleted?0:topicQuestionCount;
+  totalQuestionsAll+=topicQuestionCount;
+  knownQuestions+=knownCount;
+  unsureQuestions+=safeUnsure;
+  notStartedQuestions+=notStartedCount;
+  const status=hasCompleted
+   ? knownCount+' know · '+safeUnsure+' unsure'
+   : 'Not started · '+topicQuestionCount+' questions';
+  const fillWidth=topicQuestionCount?Math.round((knownCount+safeUnsure)/topicQuestionCount*100):0;
+  return '<div class="topic-progress-row"><span>'+escapeHtml(t[0])+'</span><strong style="'+(safeUnsure?'color:#e69a36':'')+'">'+status+'</strong></div><div class="trend-track"><div class="trend-fill" style="width:'+Math.round((knownCount/topicQuestionCount||0)*100)+'%;background:#55a879"></div><div class="unsure-progress-fill" style="width:'+Math.round((safeUnsure/topicQuestionCount||0)*100)+'%;margin-top:-6px"></div></div>';
  }).join("");
- const gradient='conic-gradient(#55a879 0deg '+doneAngle+'deg,#e69a36 '+doneAngle+'deg '+unsureAngle+'deg,#405267 '+unsureAngle+'deg 360deg)';
- host.innerHTML='<div class="revision-chart-wrap"><div class="revision-pie" role="img" aria-label="'+done+' topics completed, '+unsure+' topics with I don’t know questions, '+notStarted+' topics not completed" style="background:'+gradient+'"><div class="revision-pie-inner"><strong>'+progressPct+'%</strong><span>progress</span></div></div><div class="revision-legend"><div class="revision-legend-item"><i class="revision-legend-dot revision-known-dot"></i><span>Completed: <strong>'+done+'</strong> topics</span></div><div class="revision-legend-item"><i class="revision-legend-dot revision-unsure-dot"></i><span>I don’t know: <strong>'+unsure+'</strong> topics</span></div><div class="revision-legend-item"><i class="revision-legend-dot revision-unstarted-dot"></i><span>Not completed: <strong>'+notStarted+'</strong> topics</span></div></div></div><div class="progress-dashboard"><div class="progress-stat"><strong>'+done+'/'+topics.length+'</strong><span>Topics completed</span></div><div class="progress-stat"><strong>'+Object.values(data).reduce((n,x)=>n+(Number(x.completed)||0),0)+'</strong><span>Revision sessions</span></div><div class="progress-stat"><strong>'+Object.values(data).reduce((n,x)=>n+(Number(x.questions)||0),0)+'</strong><span>Questions practised</span></div></div><p class="small">'+(done?'You have completed revision for '+done+' of '+topics.length+' topics.':'Your completed topics will appear here.')+'</p><h3>Topic progress</h3>'+rows;
+ const knownAngle=totalQuestionsAll?knownQuestions/totalQuestionsAll*360:0;
+ const unsureAngle=totalQuestionsAll?(knownQuestions+unsureQuestions)/totalQuestionsAll*360:0;
+ const progressPct=totalQuestionsAll?Math.round((knownQuestions+unsureQuestions)/totalQuestionsAll*100):0;
+ const gradient='conic-gradient(#55a879 0deg '+knownAngle+'deg,#e69a36 '+knownAngle+'deg '+unsureAngle+'deg,#405267 '+unsureAngle+'deg 360deg)';
+ host.innerHTML='<div class="revision-chart-wrap"><div class="revision-pie" role="img" aria-label="'+knownQuestions+' questions completed, '+unsureQuestions+' questions marked unsure, '+notStartedQuestions+' questions not started" style="background:'+gradient+'"><div class="revision-pie-inner"><strong>'+progressPct+'%</strong><span>progress</span></div></div><div class="revision-legend"><div class="revision-legend-item"><i class="revision-legend-dot revision-known-dot"></i><span>Know: <strong>'+knownQuestions+'</strong> questions</span></div><div class="revision-legend-item"><i class="revision-legend-dot revision-unsure-dot"></i><span>I don’t know: <strong>'+unsureQuestions+'</strong> questions</span></div><div class="revision-legend-item"><i class="revision-legend-dot revision-unstarted-dot"></i><span>Not started: <strong>'+notStartedQuestions+'</strong> questions</span></div></div></div><div class="progress-dashboard"><div class="progress-stat"><strong>'+knownQuestions+'/'+totalQuestionsAll+'</strong><span>Questions known</span></div><div class="progress-stat"><strong>'+Object.values(data).reduce((n,x)=>n+(Number(x.completed)||0),0)+'</strong><span>Revision sessions</span></div><div class="progress-stat"><strong>'+Object.values(data).reduce((n,x)=>n+(Number(x.questions)||0),0)+'</strong><span>Questions practised</span></div></div><p class="small">'+progressPct+'% of all revision questions have been attempted or marked as unsure.</p><h3>Topic progress</h3>'+rows;
 }
 function resetRevisionDashboard(){
  if(!window.confirm("Are you sure you want to reset your revision dashboard? This will erase all saved revision completion progress on this device."))return;
