@@ -109,7 +109,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:9px}
 <div class="info-panel">
 <h3>2. Study</h3>
 <p><strong>Practise a topic:</strong> select one topic and press Start revision. It is untimed. Use Back and Next question to move through it. Mark a question with <strong>I’m not sure</strong> when you need more practice. The revision is saved when you reach the final question.</p>
-<p><strong>Revision dashboard:</strong> its pie chart counts individual questions: green means questions in completed topics that were not marked unsure, orange means questions marked “I don’t know”, and grey means questions in topics not yet completed. Progress is saved on this device.</p>
+<p><strong>Revision dashboard:</strong> its pie chart counts individual questions: green means questions in completed topics that were not marked unsure, orange means questions marked “I don’t know”, and grey means questions in topics not yet completed. Green means reviewed, not a guarantee that you know the answer perfectly. A topic’s progress is saved when you finish the whole revision run; leaving early does not save partial progress.</p>
 <p><strong>Phrase of the day:</strong> shows a useful Irish expression and lets you save it. <strong>My saved phrases</strong> lets you add Irish phrases with their English meanings and revise or delete saved entries.</p>
 <p><strong>Your progress and Previous attempts:</strong> review completed exam attempts and indicative scores. <strong>Export study backup</strong> downloads a JSON file containing your saved practice data, including revision progress.</p>
 </div>
@@ -431,7 +431,10 @@ function showMode(mode){
  const modes={info:"infoSection",general:"generalSection",study:"studySection",poem:"poemSection",picture:"pictureSection"};
  Object.entries(modes).forEach(([key,id])=>{
   document.getElementById(id).hidden=key!==mode;
-  document.getElementById("nav-"+key).classList.toggle("active",key===mode);
+  const nav=document.getElementById("nav-"+key);
+  nav.classList.toggle("active",key===mode);
+  if(key===mode)nav.setAttribute("aria-current","page");
+  else nav.removeAttribute("aria-current");
  });
  if(mode==="poem") showPoemText();
  if(mode==="picture"){showSraith();}
@@ -528,7 +531,7 @@ function saveSraithNotes(){
 }
 function showSraith(){
  const select=document.getElementById("sraithChoice");
- if(!select)return;
+ if(!select){loadSraithNotes();return;}
  const index=Number(select.value);
  const page=index+2;
  const title=sraithTitles[index];
@@ -746,7 +749,7 @@ function renderRevisionDashboard(){
   unsureQuestions+=safeUnsure;
   notStartedQuestions+=notStartedCount;
   const status=hasCompleted
-   ? knownCount+' know · '+safeUnsure+' unsure'
+   ? 'Reviewed · '+knownCount+' · unsure · '+safeUnsure
    : 'Not started · '+topicQuestionCount+' questions';
   const fillWidth=topicQuestionCount?Math.round((knownCount+safeUnsure)/topicQuestionCount*100):0;
   return '<div class="topic-progress-row"><span>'+escapeHtml(t[0])+'</span><strong style="'+(safeUnsure?'color:#e69a36':'')+'">'+status+'</strong></div><div class="trend-track"><div class="trend-fill" style="width:'+Math.round((knownCount/topicQuestionCount||0)*100)+'%;background:#55a879"></div><div class="unsure-progress-fill" style="width:'+Math.round((safeUnsure/topicQuestionCount||0)*100)+'%;margin-top:-6px"></div></div>';
@@ -755,7 +758,7 @@ function renderRevisionDashboard(){
  const unsureAngle=totalQuestionsAll?(knownQuestions+unsureQuestions)/totalQuestionsAll*360:0;
  const progressPct=totalQuestionsAll?Math.round((knownQuestions+unsureQuestions)/totalQuestionsAll*100):0;
  const gradient='conic-gradient(#55a879 0deg '+knownAngle+'deg,#e69a36 '+knownAngle+'deg '+unsureAngle+'deg,#405267 '+unsureAngle+'deg 360deg)';
- host.innerHTML='<div class="revision-chart-wrap"><div class="revision-pie" role="img" aria-label="'+knownQuestions+' questions completed, '+unsureQuestions+' questions marked unsure, '+notStartedQuestions+' questions not started" style="background:'+gradient+'"><div class="revision-pie-inner"><strong>'+progressPct+'%</strong><span>progress</span></div></div><div class="revision-legend"><div class="revision-legend-item"><i class="revision-legend-dot revision-known-dot"></i><span>Know: <strong>'+knownQuestions+'</strong> questions</span></div><div class="revision-legend-item"><i class="revision-legend-dot revision-unsure-dot"></i><span>I don’t know: <strong>'+unsureQuestions+'</strong> questions</span></div><div class="revision-legend-item"><i class="revision-legend-dot revision-unstarted-dot"></i><span>Not started: <strong>'+notStartedQuestions+'</strong> questions</span></div></div></div><div class="progress-dashboard"><div class="progress-stat"><strong>'+knownQuestions+'/'+totalQuestionsAll+'</strong><span>Questions known</span></div><div class="progress-stat"><strong>'+Object.values(data).reduce((n,x)=>n+(Number(x.completed)||0),0)+'</strong><span>Revision sessions</span></div><div class="progress-stat"><strong>'+Object.values(data).reduce((n,x)=>n+(Number(x.questions)||0),0)+'</strong><span>Questions practised</span></div></div><p class="small">'+progressPct+'% of all revision questions have been attempted or marked as unsure.</p><h3>Topic progress</h3>'+rows;
+ host.innerHTML='<div class="revision-chart-wrap"><div class="revision-pie" role="img" aria-label="'+knownQuestions+' questions reviewed, '+unsureQuestions+' questions marked unsure, '+notStartedQuestions+' questions not started" style="background:'+gradient+'"><div class="revision-pie-inner"><strong>'+progressPct+'%</strong><span>progress</span></div></div><div class="revision-legend"><div class="revision-legend-item"><i class="revision-legend-dot revision-known-dot"></i><span>Reviewed: <strong>'+knownQuestions+'</strong> questions</span></div><div class="revision-legend-item"><i class="revision-legend-dot revision-unsure-dot"></i><span>I don’t know: <strong>'+unsureQuestions+'</strong> questions</span></div><div class="revision-legend-item"><i class="revision-legend-dot revision-unstarted-dot"></i><span>Not started: <strong>'+notStartedQuestions+'</strong> questions</span></div></div></div><div class="progress-dashboard"><div class="progress-stat"><strong>'+knownQuestions+'/'+totalQuestionsAll+'</strong><span>Questions reviewed</span></div><div class="progress-stat"><strong>'+Object.values(data).reduce((n,x)=>n+(Number(x.completed)||0),0)+'</strong><span>Revision sessions</span></div><div class="progress-stat"><strong>'+Object.values(data).reduce((n,x)=>n+(Number(x.questions)||0),0)+'</strong><span>Questions practised</span></div></div><p class="small">'+progressPct+'% of all revision questions have been attempted or marked as unsure.</p><h3>Topic progress</h3>'+rows;
 }
 function resetRevisionDashboard(){
  if(!window.confirm("Are you sure you want to reset your revision dashboard? This will erase all saved revision completion progress on this device."))return;
