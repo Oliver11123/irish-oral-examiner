@@ -627,6 +627,34 @@ function analyseAnswer(text){
  future:/\b(beidh|rachaidh|déanfaidh|gheobhaidh|tabharfaidh|imeoidh|tosóidh|foghlaimeoidh)\b/i.test(lower),
  opinion:/dar liom|i mo thuairim|ceapaim|sílim|is dóigh liom/i.test(lower)};
 }
+function collectExamAnswers(){
+ const recorded=answerLog.filter(x=>x.answer&&x.answer.trim());
+ const evidence=recorded.map(x=>({topic:x.topic,question:x.question,answer:x.answer,lower:x.answer.toLowerCase()}));
+ const covered=new Map(recorded.map(x=>[x.topic+"|"+x.question,x]));
+ const agePattern=/\b\d{1,2}\b/;
+ const namePattern=/\b(?:is ainm dom|ainm orm)\s+([\p{L}'-]+)/iu;
+ const residencePattern=/\b(?:tá mé i mo chónaí|cónaím|tá cónaí orm)\b/i;
+ const birthdayPattern=/\b(?:rugadh mé|mo dháta breithe)\b/i;
+ const examNumberPattern=/\b(?:scrúduimhir|uimhir scrúdaithe)\b/i;
+ const questionBank=examTopics.flatMap(topic=>topic[1].map(question=>({topic:topic[0],question})));
+ for(const item of questionBank){
+  const key=item.topic+"|"+item.question;
+  if(covered.has(key))continue;
+  const q=item.question.toLowerCase();
+  let matched=null;
+  for(const source of evidence){
+   const a=source.lower;let relevant=false;
+   if(/cén aois thú|aois atá tú/.test(q)) relevant=agePattern.test(a)&&/\b(?:bliana|bliain|aois|mé)\b/i.test(a);
+   else if(/cad is ainm duit|ainm atá ort/.test(q)) relevant=namePattern.test(source.answer)||/\b(?:is ainm dom|ainm orm)\b/i.test(a);
+   else if(/cá bhfuil tú i do chónaí|cén sórt ceantair/.test(q)) relevant=residencePattern.test(a);
+   else if(/dáta breithe/.test(q)) relevant=birthdayPattern.test(a);
+   else if(/scrúduimhir/.test(q)) relevant=examNumberPattern.test(a);
+   if(relevant){matched=source;break;}
+  }
+  if(matched)covered.set(key,{topic:item.topic,question:item.question,answer:matched.answer,creditedFrom:matched.question});
+ }
+ return {answers:[...covered.values()],credited:[...covered.values()].filter(x=>x.creditedFrom)};
+}
 function recordAnswer(){const answer=document.getElementById("answer").value.trim();if(answer){const item={topic:examTopics[topicIndex][0],question:examTopics[topicIndex][1][questionIndex],answer};const i=answerLog.findIndex(x=>x.topic===item.topic&&x.question===item.question);if(i>=0)answerLog[i]=item;else answerLog.push(item);}}
 function populateRevision(){const el=document.getElementById("revisionTopic");if(el)el.innerHTML=topics.map((t,i)=>'<option value="'+i+'">'+escapeHtml(t[0])+'</option>').join("")}
 function startRevision(){
@@ -935,7 +963,8 @@ function finish(){
  if(examMode==="exam")createReport();
 }
 function createReport(){
- const all=answerLog.filter(x=>x.answer&&x.answer.trim());
+  const coverageResult=collectExamAnswers();
+  const all=coverageResult.answers;
  const summary=document.getElementById("reportSummary");
  const details=document.getElementById("reportDetails");
  if(!all.length){
@@ -994,7 +1023,8 @@ function createReport(){
  if(weak.length)suggestions.push("Give extra practice to: "+weak.slice(0,3).map(x=>x.name).join(", ")+". The weakest topic is selected in Revision Mode.");
  const vocabExamples=[...new Set(all.flatMap(x=>vocabHints.filter(h=>x.answer.toLowerCase().includes(h[0])).map(h=>h[0]+" → "+h[1])))];
  details.innerHTML='<h3>What went well</h3><div class="feedback-item feedback-good">You recorded '+all.length+' answer(s), with '+developed+' developed answer(s) of 18 words or more. The sample script often supports a point with explanation, personal detail and links to other topics; use it as a model for depth, not as facts to copy.</div><h3>Next steps</h3>'+suggestions.map(x=>'<div class="feedback-item feedback-work">'+escapeHtml(x)+'</div>').join("")+(vocabExamples.length?'<h3>Vocabulary alternatives</h3><div class="feedback-item">'+vocabExamples.map(escapeHtml).join(" · ")+'</div>':"")+'<p class="small">Important limits: the app cannot reliably assess pronunciation, spoken fluency, grammatical accuracy, idiomatic correctness or whether a response fully answers the question. A long answer is not automatically a good answer. Ask a teacher to review grammar and spoken delivery.</p>';
- summary.innerHTML=feedback;
+ const creditedNote=coverageResult.credited.length?'<p class="feedback-item">Also credited from earlier answers: '+coverageResult.credited.map(x=>escapeHtml(x.question)).join(', ')+'.</p>':'';
+  summary.innerHTML=feedback+creditedNote;
  document.getElementById("reportCard").hidden=false;
  saveHistory({date:new Date().toLocaleString(),score,topics:topicNames,answerCount:all.length,answers:all.map(x=>({topic:x.topic,question:x.question,answer:x.answer}))});
  window.lastReportText="Indicative practice score: "+score+"/120. Cumas cumarsáide: "+communication+"/45. Stór Gaeilge estimate: "+repertoire+"/75. Answers: "+all.length+". Words: "+totalWords+". Topics: "+topicNames.join(", ")+". Suggestions: "+suggestions.join(" ");
