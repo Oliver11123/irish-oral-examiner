@@ -525,15 +525,15 @@ function renderHistory(){
 }
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function analyseAnswer(text){
- const words=(text.match(/[\\p{L}’'-]+/gu)||[]),lower=text.toLowerCase();
+ const words=(text.match(/[\p{L}’'-]+/gu)||[]),lower=text.toLowerCase();
  const connectors=["mar gheall ar","toisc go","cé go","dar liom","i mo thuairim","ar an gcéad dul síos","ina theannta sin","mar shampla","ar deireadh","ar an lámh eile","ní hamháin"];
  const used=connectors.filter(x=>lower.includes(x));
  return {words:words.length,unique:new Set(words.map(w=>w.toLowerCase())).size,connectors:used,
  sentences:(text.match(/[.!?]/g)||[]).length,
  hasExample:/mar shampla|cuimhin liom|lá amháin|anuraidh|an tseachtain seo caite/i.test(lower),
  hasReason:/mar gheall ar|toisc go|mar tá|mar bhí|de bharr/i.test(lower),
- past:/\\b(bhí|bhíomar|chuaigh|rinne|fuair|d’ith|d’imir|d’fhoghlaim)\\b/i.test(lower),
- future:/\\b(beidh|rachaidh|déanfaidh|gheobhaidh|tabharfaidh|imeoidh|tosóidh|foghlaimeoidh)\\b/i.test(lower),
+ past:/\b(bhí|bhíomar|chuaigh|rinne|fuair|d’ith|d’imir|d’fhoghlaim)\b/i.test(lower),
+ future:/\b(beidh|rachaidh|déanfaidh|gheobhaidh|tabharfaidh|imeoidh|tosóidh|foghlaimeoidh)\b/i.test(lower),
  opinion:/dar liom|i mo thuairim|ceapaim|sílim|is dóigh liom/i.test(lower)};
 }
 function adaptQuestion(answer){
@@ -897,7 +897,7 @@ function createReport(){
  const analyses=all.map(x=>analyseAnswer(x.answer));
  const pastTense=analyses.filter(a=>a.past).length,futureTense=analyses.filter(a=>a.future).length,opinions=analyses.filter(a=>a.opinion).length;
  const totalWords=analyses.reduce((n,a)=>n+a.words,0);
- const uniqueWords=new Set(all.flatMap(x=>(x.answer.toLowerCase().match(/[\\p{L}’'-]+/gu)||[])));
+ const uniqueWords=new Set(all.flatMap(x=>(x.answer.toLowerCase().match(/[\p{L}’'-]+/gu)||[])));
  const developed=analyses.filter(a=>a.words>=18).length;
  const reasons=analyses.filter(a=>a.hasReason).length;
  const examples=analyses.filter(a=>a.hasExample).length;
@@ -925,7 +925,7 @@ function createReport(){
  const weak=examTopics.map(topic=>({name:topic[0],words:all.filter(x=>x.topic===topic[0]).reduce((n,x)=>n+analyseAnswer(x.answer).words,0)})).sort((a,b)=>a.words-b.words);
  const weakestIndex=weak.length?topics.findIndex(t=>t[0]===weak[0].name):-1;
  if(weakestIndex>=0)document.getElementById("revisionTopic").value=String(weakestIndex);
- const feedback='<div class="report-score">'+score+' / 120</div><p>Indicative practice score only — not an official SEC mark. It uses answer development, word variety, examples, reasons and linking phrases as rough signals.</p><div class="feedback-item">Cumas cumarsáide (communication): <strong>'+communication+' / 45</strong></div><div class="feedback-item">Stór Gaeilge (estimated language range): <strong>'+repertoire+' / 75</strong></div><div class="feedback-item">Answers recorded: '+all.length+' · Total words: '+totalWords+' · Average words per answer: '+avgWords+' · Topics covered: '+coverage+'</div>';
+ const feedback='<div class="report-score">'+score+' / 120</div><p>Indicative practice score only — not an official SEC mark. It uses answer development, word variety, examples, reasons and linking phrases as rough signals.</p><div class="feedback-item">Cumas cumarsáide (communication): <strong>'+communication+' / 45</strong></div><div class="feedback-item">Stór Gaeilge (estimated language range): <strong>'+repertoire+' / 75</strong></div><div class="feedback-item">Answers recorded: '+all.length+' · Total words: '+totalWords+' · Average words per answer: '+avgWords+' · Topics covered: '+coverage+' · Past-tense indicators: '+pastTense+' · future-tense indicators: '+futureTense+' · opinions expressed: '+opinions+'</div>';
  const suggestions=[];
  if(avgWords<12)suggestions.push("Develop answers with more detail and complete sentences.");
  if(reasons<all.length*.5)suggestions.push("Give reasons using phrases such as “mar gheall ar” and “toisc go”.");
